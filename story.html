@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>记忆王国 · 序章</title>
+<meta name="description" content="记忆王国失去了颜色。小忆公主在灰雾里被劫走，赶在他们之前，先记住三位公主的脸。">
+<meta property="og:title" content="记忆王国 · 序章">
+<meta property="og:description" content="记忆王国失去了颜色。小忆公主在灰雾里被劫走，赶在他们之前，先记住三位公主的脸。">
+<meta property="og:image" content="https://www.ihaola.com.cn/images/memory-kingdom-cover.png">
+<meta property="og:image:width" content="460">
+<meta property="og:image:height" content="460">
+<style>
+  /* 剧情页 = 章节海报：一整张该章的大图铺满，文字压在底部，
+     只有章名、两句正文、五枚信物和一颗按钮。 */
+  :root{
+    --gold:#E8A33D; --gold-deep:#F0B45E;
+    --brand:#FF7A00; --brand-deep:#C85A00;
+    --r:22px;
+  }
+  *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{
+    background:#1b1a1d;color:#fff;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif;
+    -webkit-text-size-adjust:100%;text-size-adjust:100%;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation;
+  }
+
+  /* ---------- 大图 ---------- */
+  #art{position:absolute;inset:0;z-index:0;
+    background-size:cover;background-position:center 34%;
+    filter:saturate(1.02) brightness(.82) contrast(1.03);
+    transition:opacity .35s ease}
+  .shade-top{position:absolute;left:0;right:0;top:0;height:200px;z-index:1;pointer-events:none;
+    background:linear-gradient(180deg, rgba(12,10,12,.86) 0%, rgba(12,10,12,.42) 54%, rgba(12,10,12,0) 100%)}
+  .shade-bot{position:absolute;left:0;right:0;bottom:0;height:70%;z-index:1;pointer-events:none;
+    background:linear-gradient(0deg, rgba(10,9,10,1) 0%, rgba(10,9,10,.95) 38%, rgba(10,9,10,.62) 68%, rgba(10,9,10,0) 100%)}
+
+  /* ---------- 顶部：王国名 + 章节计数 ---------- */
+  #hud{position:absolute;top:0;left:0;right:0;z-index:6;padding:16px 20px 24px;
+    padding-top:calc(16px + env(safe-area-inset-top));
+    display:flex;align-items:baseline;gap:12px;pointer-events:none}
+  #hud h1{font-size:17px;font-weight:800;letter-spacing:.06em;color:rgba(255,255,255,.9)}
+  #hud .sp{flex:1}
+  #hud .count{font-size:15px;font-weight:800;color:var(--gold-deep);letter-spacing:.06em}
+
+  /* ---------- 正文 ---------- */
+  main{position:absolute;left:0;right:0;top:120px;bottom:var(--mb,212px);z-index:4;
+    overflow:hidden;padding:0 22px;display:flex;align-items:flex-end}
+  #card{position:relative;width:100%;text-align:left}
+  #eyebrow{font-size:12.5px;font-weight:800;letter-spacing:.16em;
+    color:var(--gold-deep);margin-bottom:10px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  #title{font-size:31px;font-weight:900;line-height:1.28;letter-spacing:.01em;text-wrap:pretty;
+    text-shadow:0 3px 16px rgba(0,0,0,.55)}
+  #title b.nm{background:none;color:#FFD27A}
+  #body{margin-top:14px}
+  #body p{font-size:18px;line-height:1.66;font-weight:500;color:rgba(255,255,255,.92);text-wrap:pretty;
+    margin-top:8px;overflow-wrap:anywhere;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+  #body p:first-child{margin-top:0}
+  #body b{font-weight:800;color:#FFD27A}
+
+  /* 小屏只压间距，不动字号 */
+  html[data-mode="1"]{--mb:196px}
+  html[data-mode="1"] #eyebrow{margin-bottom:6px}
+  html[data-mode="1"] #title{font-size:28px}
+  html[data-mode="1"] #body{margin-top:10px}
+  html[data-mode="1"] #body p{line-height:1.56;margin-top:5px}
+  html[data-mode="2"]{--mb:188px}
+  html[data-mode="2"] #eyebrow{margin-bottom:4px}
+  html[data-mode="2"] #title{font-size:27px}
+  html[data-mode="2"] #body{margin-top:8px}
+  html[data-mode="2"] #body p{line-height:1.5;margin-top:4px}
+  html[data-mode="3"]{--mb:182px}
+  html[data-mode="3"] #title{font-size:26px}
+  html[data-mode="3"] #body p{line-height:1.45;margin-top:3px}
+  html[data-mode="4"]{--mb:178px}
+  html[data-mode="4"] #title{font-size:25px}
+  html[data-mode="4"] #body p{line-height:1.4;margin-top:2px}
+  html[data-mode="5"]{--mb:172px}
+  /* 矮窗口 / 横屏：五档间距都压完还是放不下时，允许正文区自己滚，
+     并且从顶部开始排 —— 绝不让章名被裁在可视区外面。 */
+  html[data-mode="5"] main{align-items:flex-start;overflow-y:auto;
+    -webkit-overflow-scrolling:touch;padding-top:4px;padding-bottom:10px}
+  html[data-mode="5"] #title{font-size:24px}
+  html[data-mode="5"] #eyebrow{font-size:11.5px;margin-bottom:2px}
+  html[data-mode="5"] #body p{line-height:1.38;margin-top:1px}
+
+  /* ---------- 底部：信物 + 按钮 ---------- */
+  #bar{position:absolute;left:0;right:0;bottom:0;z-index:6;padding:12px 20px calc(16px + env(safe-area-inset-bottom));
+    background:linear-gradient(rgba(10,9,10,0) 0%, rgba(10,9,10,.92) 30%)}
+  #collect{margin-bottom:11px}
+  #collect .cap{text-align:center;font-size:13.5px;font-weight:700;color:rgba(255,255,255,.62);margin-bottom:9px;
+    letter-spacing:.04em}
+  #chips{display:flex;gap:8px;justify-content:center}
+  .chip{flex:1 1 0;min-width:0;max-width:80px;padding:6px 2px 5px;border-radius:14px;
+    background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);text-align:center;
+    -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+  .chip .sl{height:28px;display:flex;align-items:center;justify-content:center}
+  .chip svg{width:25px;height:25px;display:block}
+  .chip .nm{font-size:12.5px;line-height:1.3;font-weight:800;margin-top:3px;color:#fff;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip.locked{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12)}
+  .chip.locked .nm{color:rgba(255,255,255,.34)}
+  #row{display:flex;flex-direction:column;align-items:center}
+  #btnMain{font-family:inherit;width:100%;max-width:352px;min-height:58px;padding:15px 22px;
+    font-size:20px;font-weight:800;letter-spacing:.04em;color:#fff;border:0;border-radius:30px;
+    cursor:pointer;background:linear-gradient(180deg,#FF9A3D,var(--brand));
+    box-shadow:0 5px 0 var(--brand-deep), 0 10px 22px rgba(0,0,0,.4);
+    transition:transform .12s,box-shadow .12s}
+  #btnMain:active{transform:translateY(4px);box-shadow:0 1px 0 var(--brand-deep)}
+  #btnMain.soon{background:linear-gradient(180deg,#B9A9DC,#8E6BD9);
+    box-shadow:0 5px 0 #5B34A0, 0 10px 22px rgba(0,0,0,.4)}
+  #btnMain .soon-tag{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;
+    opacity:.82;margin-top:2px}
+  #btnMain[hidden]{display:none}
+
+  /* 翻页的可点区域 */
+  .zone{position:absolute;top:0;bottom:0;width:19%;z-index:3}
+  #zoneL{left:0}
+  #zoneR{right:0}
+
+  .in{animation:in .4s cubic-bezier(.34,1.2,.6,1) both}
+  @keyframes in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+
+  @media (max-height:720px){
+    main{top:96px;--mb:184px}
+    #title{font-size:27px}
+    #body p{line-height:1.5;margin-top:4px}
+    #collect{margin-bottom:7px}
+    #collect .cap{margin-bottom:5px;font-size:12.5px}
+    .chip .sl{height:24px}
+    .chip svg{width:22px;height:22px}
+    #bar{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .in{animation:none}
+    *{transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body data-ch="0">
+  <div id="art"></div>
+  <div class="shade-top"></div>
+  <div class="shade-bot"></div>
+
+  <div id="hud">
+    <h1>记忆王国</h1>
+    <span class="sp"></span>
+    <span class="count" id="count">0 / 5</span>
+  </div>
+
+  <main>
+    <article id="card">
+      <div id="eyebrow"></div>
+      <h2 id="title"></h2>
+      <div id="body"></div>
+    </article>
+  </main>
+
+  <div class="zone" id="zoneL"></div>
+  <div class="zone" id="zoneR"></div>
+
+  <div id="bar">
+    <div id="collect">
+      <div class="cap" id="cap">已收集的信物</div>
+      <div id="chips"></div>
+    </div>
+    <div id="row">
+      <button id="btnMain" type="button">进入第 1 关</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/story.js"></script>
+</body>
+</html>

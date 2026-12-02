@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>记忆王国 · 第五关 封印魔王</title>
+<meta name="description" content="记住事件发生的顺序，按顺序把信物放回封印祭坛，封印魔王。">
+<meta property="og:title" content="记忆王国 · 第五关 封印魔王">
+<meta property="og:description" content="记住事件发生的顺序，按顺序把信物放回封印祭坛，封印魔王。">
+<meta property="og:image" content="https://www.ihaola.com.cn/images/memory-kingdom-cover.png">
+<meta property="og:image:width" content="460">
+<meta property="og:image:height" content="460">
+<style>
+  /* 第 5 关：封印祭坛。深青 chapter —— 和第 4 关的深紫镜厅区分开，
+     但同属"魔王的地盘"，所以底色一样暗，只把点缀色从紫换成青。 */
+  :root{
+    --ink:#EAF6F4; --ink2:#9FBDB8;
+    --card:#FFFDF9; --cardink:#2A2118;
+    --teal:#34B3A0; --teal-deep:#1F6B60; --teal-soft:#7FE3D2;
+    --gray:#6E7378;
+  }
+  *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  body{background:#07161A;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    -webkit-user-select:none;user-select:none;touch-action:none}
+
+  /* 舞台 inset：上面留标题+气泡，下面留给信物托盘 */
+  #stage{position:absolute;left:0;right:0;top:150px;bottom:142px;touch-action:none;
+    transition:filter 1.2s ease-out}
+  #stage canvas{display:block}
+  #stage.faded{filter:saturate(.34) brightness(.80) contrast(1.04)}
+  #stage.lit{filter:saturate(1.2) brightness(1.1)}
+
+  /* 五色光晕从祭坛往外扩散 */
+  #wash{position:absolute;left:0;right:0;top:150px;bottom:142px;z-index:4;pointer-events:none;opacity:0}
+  #wash.on{animation:washOut 1.5s ease-out forwards}
+  @keyframes washOut{
+    0%{opacity:0;transform:scale(.25)}
+    22%{opacity:.92}
+    100%{opacity:0;transform:scale(1.9)}
+  }
+
+  /* 全屏白闪：用来盖住"背景换成王国全景"那一下 */
+  #flash{position:absolute;inset:0;z-index:30;pointer-events:none;background:#fff;opacity:0}
+  #flash.on{animation:flashOut .75s ease-out forwards}
+  @keyframes flashOut{0%{opacity:0}16%{opacity:.94}100%{opacity:0}}
+
+  /* 褪色的面纱：mix-blend-mode:color 只会拿掉"彩度"，
+     再用一层径向 mask 把中间挖空 —— 彩色的涟漪就是这么出来的。 */
+  #veil{position:absolute;left:0;right:0;top:150px;bottom:142px;z-index:5;pointer-events:none;
+    background:#7A7F83;mix-blend-mode:color;opacity:0;transition:opacity .8s;
+    -webkit-mask-image:radial-gradient(circle at 50% 62%, transparent 0%, transparent 0%, #000 0%);
+    mask-image:radial-gradient(circle at 50% 62%, transparent 0%, transparent 0%, #000 0%)}
+  #veil.on{opacity:1}
+
+  /* ---------- HUD ---------- */
+  #hud{position:absolute;top:0;left:0;right:0;z-index:9;padding:18px 20px 26px;
+    display:flex;align-items:baseline;gap:12px;pointer-events:none;
+    background:linear-gradient(rgba(7,22,26,.96) 55%, rgba(7,22,26,0))}
+  #hud h1{font-size:20px;font-weight:800}
+  #hud .lv{font-size:14px;font-weight:700;color:var(--teal-soft);
+    border:1.5px solid var(--teal-soft);border-radius:20px;padding:2px 10px}
+  #hud .sp{flex:1}
+
+  /* ---------- 会话气泡 ---------- */
+  #bubble{position:absolute;left:16px;right:16px;top:104px;z-index:11;
+    display:flex;gap:12px;align-items:flex-start;pointer-events:none;
+    opacity:0;transform:translateY(-10px);transition:opacity .3s,transform .3s}
+  #bubble.on{opacity:1;transform:translateY(0)}
+  #bubble .face{width:52px;height:52px;flex:none;border-radius:15px;
+    background:linear-gradient(160deg,#8E9AA0,#5C666C);border:2px solid rgba(255,255,255,.35);
+    display:flex;align-items:center;justify-content:center;font-size:24px}
+  #bubble .say{position:relative;flex:1;min-width:0;background:var(--card);
+    border:2px solid rgba(31,107,96,.34);border-radius:16px;border-top-left-radius:4px;
+    padding:14px 16px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+  #bubble .who{font-size:13px;font-weight:800;color:var(--teal-deep);margin-bottom:6px}
+  #bubble .txt{font-size:18px;line-height:1.68;font-weight:500;color:var(--cardink);overflow-wrap:anywhere}
+  #bubble .txt b{color:#1F6B60;font-weight:800}
+  #bubble .spk{position:absolute;right:9px;top:9px;font-size:15px;opacity:.34;cursor:pointer;pointer-events:auto}
+
+  /* ---------- 记忆闪回：五件信物依次掠过 ----------
+     这一步是【编码机会】。不给的话这一关就是不公平的。
+     不自动开始：先给一张"准备好了吗"的卡片，用户点头才走 —— 
+     40–60 岁的人可能正在低头找眼镜，一晃而过等于没给。 */
+  #flashback{position:absolute;left:0;right:0;top:150px;bottom:142px;z-index:12;
+    display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;
+    transition:opacity .25s}
+  #flashback.on{opacity:1}
+  #fbBox{display:flex;flex-direction:column;align-items:center;gap:17px;
+    padding:26px 32px;border-radius:24px;background:rgba(6,20,24,.82);
+    border:2px solid rgba(127,227,210,.32);box-shadow:0 18px 50px rgba(0,0,0,.5);
+    opacity:0;transition:opacity .22s}
+  #fbBox.on{opacity:1}
+  #fbBox svg{width:78px;height:78px;display:block;filter:drop-shadow(0 0 18px currentColor)}
+  #fbBox .nm{font-size:24px;font-weight:900;letter-spacing:.04em;color:#fff}
+  #fbBox .seq{font-size:15px;font-weight:700;color:var(--teal-soft);opacity:.9}
+  #flashback .cap{position:absolute;left:0;right:0;top:28px;text-align:center;
+    font-size:18px;font-weight:800;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+
+  /* ---------- 「准备好了吗」 ---------- */
+  #ready{position:absolute;left:0;right:0;top:150px;bottom:142px;z-index:12;
+    display:none;align-items:center;justify-content:center;padding:0 22px}
+  #ready.on{display:flex}
+  #ready .card{width:100%;max-width:340px;text-align:center;
+    background:rgba(6,20,24,.90);border:2px solid rgba(127,227,210,.34);
+    border-radius:24px;padding:26px 24px 24px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  #ready .ttl{font-size:20px;font-weight:900;color:#fff;margin-bottom:15px}
+  #ready .txt{font-size:17px;line-height:1.78;color:#C9E9E4;font-weight:500;text-wrap:pretty}
+  #ready .txt b{color:var(--teal-soft);font-weight:800}
+  #ready .go{margin-top:24px;width:100%;font-family:inherit;font-size:21px;font-weight:800;
+    letter-spacing:.06em;color:#fff;border:0;border-radius:28px;padding:18px;cursor:pointer;
+    background:linear-gradient(180deg,#5FD7C4,var(--teal-deep));
+    box-shadow:0 5px 0 #123F39, 0 10px 22px rgba(52,179,160,.4)}
+  #ready .go:active{transform:translateY(4px);box-shadow:0 1px 0 #123F39}
+  @media (max-width:380px){
+    #ready .card{padding:18px 14px}
+    #ready .txt{font-size:15.5px;line-height:1.66}
+    #tray{gap:6px}
+    #tray .card-art{min-height:80px;padding:6px 1px}
+    #tray .card-art svg{width:26px;height:26px}
+    #tray .card-art .nm{font-size:9.5px;white-space:normal;line-height:1.15}
+  }
+  @media (max-height:700px){
+    #ready .card{padding:16px 18px}
+    #ready .ttl{margin-bottom:8px;font-size:18px}
+    #ready .txt{font-size:15.5px;line-height:1.6}
+    #ready .go{margin-top:12px;padding:12px;font-size:19px}
+    #bar{padding-top:9px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+    #tray .card-art{min-height:74px}
+    #tray .card-art svg{width:24px;height:24px}
+    #tray .card-art .nm{font-size:11px;white-space:normal;line-height:1.15}
+  }
+
+  /* ---------- 魔王飘过去的假提示条 ----------
+     必须一眼看出是【魔王在说话】：灰底、虚线框、😈、歪斜横扫。
+     真实提示永远在底部的 #hint 里，两者长得完全不一样。
+     位移动画挂在【内层 .bar】上：挂在外层容器上会按整屏宽度算百分比，
+     条子一下就被推出画面、看起来像坏了。 */
+  #lieBar{position:absolute;left:0;right:0;top:40%;z-index:13;pointer-events:none;
+    display:flex;justify-content:center;opacity:0}
+  #lieBar.on{opacity:1}
+  #lieBar.on .bar{animation:lieSweep 2.8s cubic-bezier(.3,.9,.4,1) forwards}
+  @keyframes lieSweep{
+    0%{transform:translateX(-74px) skewX(-7deg);opacity:0}
+    12%{opacity:1}
+    84%{opacity:1}
+    100%{transform:translateX(74px) skewX(-7deg);opacity:0}
+  }
+  #lieBar .bar{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;
+    background:linear-gradient(180deg,#5E666C,#3B4247);
+    border:2px dashed rgba(255,255,255,.42);border-radius:14px;padding:9px 14px;
+    box-shadow:0 8px 26px rgba(0,0,0,.5)}
+  #lieBar .who{font-size:13px;font-weight:800;color:#FFD9D9;letter-spacing:.04em}
+  #lieBar .txt{font-size:16px;font-weight:800;color:#fff}
+  #lieBar .txt b{color:#FFC9C9}
+
+  /* ---------- 底部：信物托盘 ---------- */
+  #bar{position:absolute;left:0;right:0;bottom:0;z-index:9;
+    padding:13px 14px calc(18px + env(safe-area-inset-bottom));
+    background:linear-gradient(rgba(7,22,26,0), rgba(7,22,26,.97) 34%)}
+  #hint{text-align:center;font-size:17px;font-weight:700;color:var(--teal-soft);
+    line-height:1.6;margin-bottom:12px;min-height:26px}
+  #tray{display:flex;gap:8px;justify-content:center;align-items:stretch}
+  .card-art{flex:1 1 0;min-width:0;max-width:76px;min-height:88px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    padding:8px 2px;border-radius:16px;background:#14313A;border:2px solid rgba(127,227,210,.22);
+    color:#fff;transition:transform .14s,border-color .14s,opacity .3s,background .2s}
+  .card-art:active{transform:translateY(3px)}
+  .card-art svg{width:30px;height:30px;display:block}
+  .card-art .nm{font-size:12.5px;font-weight:800;line-height:1.2;text-align:center;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  /* 已经放上去的卡片不只是变淡：还整个去色。
+     只靠 opacity 的话，蓝色那张在暗底上仍然比别的显眼，
+     看起来像"还没放" —— 剩下哪几件必须一眼就分得清。 */
+  .card-art.used{opacity:.34;filter:saturate(.10) brightness(.8);
+    background:#0C2128;border-color:rgba(127,227,210,.10) !important;cursor:default}
+  .card-art.nope{animation:artNo .5s}
+  @keyframes artNo{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  #bar .row{display:flex;gap:12px;justify-content:center;align-items:center;margin-top:13px}
+  .btn{font-family:inherit;font-size:19px;font-weight:800;letter-spacing:.04em;white-space:nowrap;
+    color:#fff;border:0;border-radius:30px;padding:15px 30px;cursor:pointer;
+    background:linear-gradient(180deg,#5FD7C4,var(--teal-deep));
+    box-shadow:0 5px 0 #123F39, 0 9px 22px rgba(52,179,160,.4);transition:transform .12s}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #123F39}
+  .btn.ghost{background:none;color:var(--ink2);box-shadow:none;font-size:15px;font-weight:600;
+    padding:14px 12px;text-decoration:underline;text-underline-offset:4px}
+  .btn[hidden]{display:none}
+  #barNote{font-size:15px;line-height:1.6;color:var(--ink2);font-weight:600;text-align:center;margin-top:11px;min-height:22px}
+
+  #verdict{position:absolute;left:0;right:0;bottom:27%;z-index:14;text-align:center;
+    pointer-events:none;opacity:0;transform:scale(.9);transition:opacity .25s,transform .25s}
+  #verdict.on{opacity:1;transform:scale(1)}
+  #verdict span{display:inline-block;font-size:23px;font-weight:800;color:#fff;
+    background:rgba(8,26,30,.95);padding:10px 28px;border-radius:26px;
+    box-shadow:0 10px 30px rgba(0,0,0,.55)}
+  #verdict span.good{background:linear-gradient(180deg,#5FD7C4,var(--teal-deep))}
+
+  /* ---------- 终局：定格那一帧 ---------- */
+  #shot{position:absolute;left:0;right:0;bottom:16%;z-index:16;text-align:center;
+    pointer-events:none;opacity:0;transition:opacity .9s}
+  #shot.on{opacity:1}
+  #shot .cap{font-size:17px;font-weight:800;color:#fff;letter-spacing:.04em;
+    text-shadow:0 2px 12px rgba(0,0,0,.75)}
+  #shot .big{font-size:30px;font-weight:900;color:#fff;letter-spacing:.06em;margin-bottom:6px;
+    text-shadow:0 3px 18px rgba(0,0,0,.8)}
+  /* 终局那颗按钮：把玩家送去成绩单（原来这里只写着「📸 这一刻，值得记下来」，
+     等于让玩家自己截图 —— 批注：不需要引导截屏，应该引导去看结算页面）。
+     父层是 pointer-events:none，所以这里必须单独把事件收回来。 */
+  #shot .go{margin:18px auto 0;display:block;pointer-events:auto;
+    font-family:inherit;font-size:20px;font-weight:800;color:#0A2A2A;
+    padding:15px 34px;border:0;border-radius:999px;cursor:pointer;
+    background:linear-gradient(180deg,#8CF3DC,#3FC9AF);
+    box-shadow:0 6px 0 #1E8E7C,0 14px 34px rgba(0,0,0,.5);
+    transition:transform .12s,opacity .3s}
+  #shot .go:active{transform:translateY(4px);box-shadow:0 2px 0 #1E8E7C}
+  /* ★ 上面写了 display:block，会盖掉 hidden 属性自带的 display:none ★
+     —— 那样整关都躺着一颗看不见但**点得到**的按钮（#shot 只是 opacity:0），
+     一点就直接跳去成绩单。所以这里把 hidden 的语义补回来。 */
+  #shot .go[hidden]{display:none}
+
+  #ready .txt b.nm{background:linear-gradient(transparent 54%,rgba(120,220,200,.30) 54%);border-radius:3px;padding:0 2px}
+
+  /* ---------- 雾里的魔王之眼 ----------
+     和封面同一套画法：暗影团 + 两点红光。
+     放在舞台上方、准备卡之下，纯气氛，不接任何事件。 */
+  #demon-wrap{position:absolute;left:0;right:0;top:0;height:60vh;z-index:6;
+    overflow:hidden;pointer-events:none;transition:opacity 1.6s ease}
+  body.demon-gone #demon-wrap{opacity:0}
+  #demon-eyes{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);
+    width:min(145vw,560px);height:320px;pointer-events:none}
+  #demon-eyes .mass{position:absolute;inset:0;
+    border-radius:50% 44% 48% 52% / 58% 46% 54% 42%;
+    background:radial-gradient(closest-side at 50% 46%,
+      rgba(4,14,16,.96), rgba(6,18,20,.55) 60%, rgba(6,18,20,0) 100%);
+    filter:blur(8px)}
+  #demon-eyes .eye{position:absolute;top:40%;width:64px;height:20px;border-radius:50%;
+    background:radial-gradient(closest-side,#FF8A6A 0%,#FF4A2E 38%,rgba(206,36,16,.92) 62%,rgba(180,28,12,0) 100%);
+    box-shadow:0 0 30px 10px rgba(255,70,40,.45);
+    animation:eyePulse 5s ease-in-out infinite}
+  #demon-eyes .e1{left:28%;transform:rotate(-7deg)}
+  #demon-eyes .e2{left:58%;transform:rotate(7deg);animation-delay:.6s}
+  @keyframes eyePulse{0%,100%{opacity:.78}50%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){#demon-eyes .eye{animation:none;opacity:.9}}
+</style>
+<link rel="stylesheet" href="./src/poster.css">
+</head>
+<body data-boot="正在登上封印祭坛……">
+<div id="poster-top" style="background-image:url('./art/level5.png')"></div>
+<div id="demon-wrap" aria-hidden="true"><div id="demon-eyes"><div class="mass"></div><div class="eye e1"></div><div class="eye e2"></div></div></div>
+  <div id="stage"></div>
+  <div id="wash"></div>
+  <div id="veil"></div>
+
+  <div id="hud">
+    <span class="lv">5 / 5</span>
+    <h1>封印魔王</h1>
+    <span class="sp"></span>
+  </div>
+
+  <div id="flashback">
+    <div class="cap">记住它们亮过的顺序</div>
+    <div id="fbBox">
+      <div id="fbIcon"></div>
+      <div class="nm" id="fbName"></div>
+      <div class="seq" id="fbSeq"></div>
+    </div>
+  </div>
+
+  <div id="ready"><div class="card">
+    <div class="ttl">准备好了吗？</div>
+    <div class="txt">
+      <b class="nm">小忆公主</b>救出来了，最后<b>封印魔王</b>。<br>
+      信物亮一遍，顺序打乱。<br>
+      <b>按亮过的顺序，一件一件放上去。</b>
+    </div>
+    <button class="go" id="btnReady" type="button">我准备好了</button>
+  </div></div>
+
+  <div id="lieBar"><div class="bar">
+    <span class="who">😈 魔王说</span><span class="txt" id="lieTxt"></span>
+  </div></div>
+
+  <div id="verdict"><span id="verdictTxt"></span></div>
+  <div id="shot">
+    <div class="big" id="shotBig"></div>
+    <div class="cap" id="shotCap"></div>
+    <button class="go" id="btnShot" type="button" hidden>看我的认知成绩单</button>
+  </div>
+
+  <div id="bubble">
+    <div class="face" id="bubbleFace">😈</div>
+    <div class="say">
+      <div class="who" id="bubbleWho">魔王</div>
+      <div class="txt" id="bubbleTxt"></div>
+      <span class="spk" id="bubbleSpk" title="朗读">🔊</span>
+    </div>
+  </div>
+
+  <div id="bar">
+    <div id="hint"></div>
+    <div id="tray"></div>
+    <div class="row">
+      <button class="btn" id="btnMain" hidden>看看结局</button>
+    </div>
+    <div id="barNote"></div>
+  </div>
+
+  <div id="flash"></div>
+  <!-- 加载层 + 气泡让位：普通 script，解析时就执行（早于上面的模块图） -->
+  <script src="./src/ui-boot.js"></script>
+  <script type="module" src="./src/level5.js"></script>
+</body>
+</html>

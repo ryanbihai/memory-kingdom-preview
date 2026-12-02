@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>认知成绩单 · 记忆不褪色</title>
+<meta name="description" content="这一局的表现做成一张认知成绩单，可以保存成海报，也可以再来一次。">
+<meta property="og:title" content="认知成绩单 · 记忆不褪色">
+<meta property="og:description" content="这一局的表现做成一张认知成绩单，可以保存成海报，也可以再来一次。">
+<meta property="og:image" content="https://www.ihaola.com.cn/images/memory-kingdom-cover.png">
+<meta property="og:image:width" content="460">
+<meta property="og:image:height" content="460">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+  /* =====================================================================
+     认知成绩单 —— 独立页面。
+     版式照分享海报来（所见即所得）：同一套颜色、同一套字号层级、同一个顺序，
+     手机上按宽度等比缩放，存下来的那张 1080×1440 就是这一页的样子。
+     ===================================================================== */
+  :root{
+    --bg1:#0C2B31; --bg2:#10323A; --bg3:#0A1F2B;
+    --ink:#FFFFFF; --ink2:rgba(255,255,255,.80); --ink3:rgba(255,255,255,.55);
+    --gold:#FFB05A; --gold2:#FFC46B; --teal:#8FE3D6;
+  }
+  *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+  body{
+    background:var(--bg2);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* 深青底 + 四团五色光（和海报同一个底） */
+  #bg{position:fixed;inset:0;z-index:0;
+    background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%)}
+  #bg i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5}
+  #sheet{position:relative;z-index:1;max-width:460px;margin:0 auto;
+    padding:26px 22px calc(28px + env(safe-area-inset-bottom))}
+
+  .brand{text-align:center;color:var(--teal);font-size:13px;font-weight:800;letter-spacing:.10em}
+  .ttl{text-align:center;font-size:21px;font-weight:900;letter-spacing:.12em;margin-top:18px}
+  .score{text-align:center;font-size:76px;font-weight:900;color:var(--gold);line-height:1.02;margin-top:6px}
+  .score small{font-size:22px;color:#E0B489;margin-left:2px}
+
+  /* 用时账：分数是怎么挣来的（净耗时 + 错几次的罚时） */
+  #usebox{margin-top:12px;text-align:center}
+  #usebox:empty{display:none}
+  #usebox .ut{font-size:19px;font-weight:800;color:rgba(255,255,255,.92)}
+  #usebox .up{font-size:13.5px;font-weight:700;color:var(--ink3);margin-top:5px}
+  #usebox .peers{font-size:14.5px;font-weight:900;color:var(--gold2);margin-top:7px}
+
+  /* 菱形雷达图 */
+  #radarWrap{margin:18px 0 4px;border-radius:18px;
+    background:linear-gradient(180deg,rgba(18,48,57,.85),rgba(11,33,41,.85));
+    padding:4px 2px 0}
+  #radar{display:block;width:100%;height:auto}
+
+  /* 四个维度 */
+  .dim{padding:16px 0 15px;border-bottom:1px solid rgba(255,255,255,.10)}
+  .dim:last-of-type{border-bottom:0}
+  .dim .hd{display:flex;align-items:baseline;gap:8px}
+  .dim .nm{font-size:17px;font-weight:900}
+  .dim .val{margin-left:auto;font-size:16px;font-weight:900;color:var(--gold);white-space:nowrap}
+  .dim .val.gray{color:rgba(255,255,255,.45);font-size:14px;font-weight:800}
+  .dim .use{font-size:13.5px;font-weight:800;color:var(--ink3);margin-top:7px}
+  .dim .l2{display:flex;align-items:baseline;gap:9px;margin-top:8px}
+  .dim .st{font-size:15px;font-weight:800;color:var(--gold2);letter-spacing:.06em;white-space:nowrap}
+  .dim .say{font-size:14.5px;line-height:1.65;color:var(--ink2)}
+  .dim .ref{display:inline-block;font-size:12px;line-height:1.5;color:rgba(255,255,255,.52);
+    background:rgba(255,255,255,.07);border-radius:8px;padding:4px 9px;margin-top:10px}
+
+  /* AI 判词：大字给判定，小字交代依据 */
+  .secTtl{text-align:center;font-size:20px;font-weight:900;letter-spacing:.10em;
+    color:var(--ink);margin:30px 0 7px}
+  .secSub{text-align:center;font-size:12.5px;font-weight:700;letter-spacing:.04em;
+    color:rgba(255,255,255,.66);margin-bottom:18px}
+  #sum{font-size:15px;line-height:1.72;color:var(--ink2)}
+  #sum .blk{margin-bottom:20px}
+  #sum .blk:last-of-type{margin-bottom:0}
+  #sum .bh{font-size:12.5px;font-weight:800;letter-spacing:.18em;color:var(--teal);
+    opacity:.85;margin-bottom:10px}
+  #sum .ln{margin:0 0 7px;padding-left:1.6em;text-indent:-1.6em}
+  #sum .ln:last-child{margin-bottom:0}
+  #sum .ln i{font-style:normal;font-weight:800;color:var(--gold2);margin-right:.5em}
+  #sum .act{margin-top:22px;padding:16px 16px 17px;border-radius:14px;
+    background:rgba(143,227,214,.07);border:1px solid rgba(143,227,214,.22)}
+  #sum .at{font-size:14px;font-weight:900;color:var(--teal);margin-bottom:9px}
+  #sum .ab{font-size:15.5px;line-height:1.7;color:rgba(255,255,255,.92)}
+  /* 另外两条：默认收着，点「换个做法」展开 */
+  #sum .alts{margin-top:10px}
+  #sum .alts[hidden]{display:none}
+  #sum .alt{font-size:14.5px;line-height:1.7;color:rgba(255,255,255,.74);margin-bottom:8px;
+    padding-left:11px;border-left:2px solid rgba(143,227,214,.28)}
+  #sum .altBtn{margin-top:2px;font-family:inherit;font-size:13.5px;font-weight:800;color:var(--teal);
+    background:none;border:0;padding:6px 0;cursor:pointer}
+  /* 再走一遍第 X 关 */
+  #sum .rp{margin-top:13px;padding-top:13px;border-top:1px dashed rgba(255,255,255,.16);
+    font-size:13.5px;line-height:1.65;color:var(--ink3)}
+  /* 兜底：有一维没走过时，用旧的三段简化文案 */
+  #sum p.fb{margin:0 0 12px;font-size:15px;color:var(--ink2)}
+  #sum p.fb:last-child{margin:0;font-size:13.5px;color:var(--ink3)}
+
+  /* 文献（内容，不是出口） */
+  .litBtn{width:100%;margin-top:20px;font-family:inherit;font-size:15.5px;font-weight:800;
+    color:var(--teal);background:rgba(143,227,214,.08);border:1.5px dashed rgba(143,227,214,.35);
+    border-radius:14px;padding:15px;cursor:pointer}
+  #litBox{margin-top:14px;background:rgba(255,255,255,.05);border-radius:14px;padding:16px 16px 6px}
+  #litBox[hidden]{display:none}
+  #litBox .grp{margin-bottom:20px}
+  #litBox .grp:last-child{margin-bottom:0}
+  #litBox .gname{font-size:15px;font-weight:900}
+  #litBox .gname span{font-size:12px;font-weight:800;color:var(--ink3);margin-left:6px}
+  #litBox .lit{font-size:13.5px;line-height:1.7;color:var(--ink2);margin-top:10px}
+  #litBox .cite{font-size:11.5px;line-height:1.6;color:rgba(255,255,255,.45);margin-top:5px;word-break:break-word}
+
+  /* 两个出口：保存海报 / 再来一次 */
+  #acts{margin-top:28px;display:flex;flex-direction:column;gap:12px}
+  .btn{width:100%;font-family:inherit;font-size:21px;font-weight:900;letter-spacing:.06em;
+    color:#fff;border:0;border-radius:30px;padding:18px;cursor:pointer;
+    background:linear-gradient(180deg,#FF9A3D,#FF7A00);box-shadow:0 5px 0 #D95F00,0 10px 26px rgba(255,122,0,.3)}
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #D95F00}
+  .btn.ghost{background:none;color:var(--teal);font-size:18px;
+    border:1.5px solid rgba(143,227,214,.45);box-shadow:none;padding:16px}
+  .foot{text-align:center;font-size:12px;line-height:1.7;color:rgba(255,255,255,.45);margin-top:20px}
+</style>
+</head>
+<body>
+  <div id="bg"></div>
+  <div id="sheet">
+    <div class="brand" id="brand"></div>
+    <div class="ttl">认 知 成 绩 单</div>
+    <div class="score"><span id="score">--</span><small>分</small></div>
+    <div id="usebox"></div>
+
+    <div id="radarWrap"><canvas id="radar" width="720" height="600"></canvas></div>
+
+    <div id="dims"></div>
+
+    <div class="secTtl">AI 判词</div>
+    <div class="secSub">AI 眼中的你</div>
+    <div id="sum"></div>
+
+    <button class="litBtn" id="litBtn" type="button">点击查看相关文献</button>
+    <div id="litBox" hidden></div>
+
+    <div id="acts">
+      <button class="btn" id="btnSave" type="button">保存海报</button>
+      <button class="btn ghost" id="btnAgain" type="button">再来一次</button>
+    </div>
+    <div class="foot">认知锻炼游戏《记忆王国》</div>
+  </div>
+
+  <script type="module" src="./src/result.js"></script>
+</body>
+</html>

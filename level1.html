@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>记忆王国 · 第一关 失踪的公主</title>
+<meta name="description" content="先记住三位公主的脸。灰雾偷走其中一位时，把她找出来。">
+<meta property="og:title" content="记忆王国 · 第一关 失踪的公主">
+<meta property="og:description" content="先记住三位公主的脸。灰雾偷走其中一位时，把她找出来。">
+<meta property="og:image" content="https://www.ihaola.com.cn/images/memory-kingdom-cover.png">
+<meta property="og:image:width" content="460">
+<meta property="og:image:height" content="460">
+<style>
+  :root{
+    --ink:#2A2118;          /* 暖黑，不用纯黑 */
+    --ink2:#6B5D4F;
+    --paper:#FDF7EE;        /* 暖米底 */
+    --gold:#E8A33D;
+    --gold-deep:#B87818;
+    --brand:#FF7A00;        /* 品牌橙，只给按钮 */
+    --fog:rgba(180,172,160,.55);
+  }
+  *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    -webkit-user-select:none;user-select:none;touch-action:none;
+  }
+
+  /* ---------- 舞台：褪色/复色全靠这一层 CSS filter ---------- */
+  /* ---------- 舞台 ----------
+     刻意 inset：上面留给标题+会话气泡，下面留给按钮。
+     "褪色"用一层 CSS filter 做：低饱和 + 暖灰 + 略降对比。
+     注意不是 .26 —— 那样画面会变得便宜。关卡进行中保持 .68，
+     仍然明显"褪了"，但角色可辨、画面好看；过关时拉到满才是复色。 */
+  #stage{position:absolute;left:0;right:0;top:150px;bottom:96px;touch-action:none;
+    filter:saturate(1) sepia(0) contrast(1);
+    transition:filter 1.2s ease-out;}
+  #stage canvas{display:block}
+  #stage.faded{filter:saturate(.68) sepia(.09) contrast(.97) brightness(1.04)}
+  #stage.solved{filter:saturate(1.16) brightness(1.05) contrast(1.02)}
+
+  /* 灰雾层 */
+  #fog{position:absolute;left:0;right:0;top:150px;bottom:96px;z-index:2;pointer-events:none;opacity:0;
+    transition:opacity .7s ease-in-out;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(196,190,180,.62) 0%, rgba(180,172,160,.55) 55%, rgba(206,201,194,.34) 100%),
+      linear-gradient(180deg, rgba(214,210,203,.45) 0%, rgba(180,172,160,.30) 100%);}
+  #fog.on{opacity:1}
+
+  /* ---------- HUD ---------- */
+  #hud{position:absolute;top:0;left:0;right:0;z-index:4;padding:16px 18px 22px;
+    display:flex;align-items:baseline;gap:12px;pointer-events:none;
+    background:linear-gradient(rgba(253,247,238,.94) 55%, rgba(253,247,238,0));}
+  #hud h1{font-size:20px;font-weight:800;letter-spacing:.02em}
+  #hud .lv{font-size:14px;font-weight:700;color:var(--gold-deep);
+    border:1.5px solid var(--gold-deep);border-radius:20px;padding:2px 10px}
+  #hud .sp{flex:1}
+
+  /* ---------- 会话气泡（v4 的核心组件） ----------
+     放在顶部：底部要留给「候选公主」那一排，气泡压上去会挡住题面。 */
+  #bubble{position:absolute;left:16px;right:16px;top:56px;z-index:5;
+    display:flex;gap:12px;align-items:flex-start;pointer-events:none;
+    opacity:0;transform:translateY(-10px);transition:opacity .3s,transform .3s}
+  #bubble.on{opacity:1;transform:translateY(0)}
+  #bubble .face{width:52px;height:52px;flex:none;border-radius:15px;
+    background:linear-gradient(160deg,#F6E3C4,#E8C79A);
+    border:2px solid rgba(42,33,24,.16);
+    display:flex;align-items:center;justify-content:center;font-size:23px}
+  #bubble .say{position:relative;flex:1;min-width:0;
+    background:rgba(255,255,255,.96);border:2px solid rgba(42,33,24,.14);
+    border-radius:16px;border-top-left-radius:4px;padding:13px 16px;
+    box-shadow:0 4px 14px rgba(90,70,40,.10)}
+  #bubble .who{font-size:13px;font-weight:700;color:var(--gold-deep);margin-bottom:6px}
+  #bubble .txt{font-size:18px;line-height:1.6;font-weight:500;overflow-wrap:anywhere}
+  #bubble .txt b{color:#C25A00;font-weight:800}
+  #bubble .spk{position:absolute;right:9px;top:9px;font-size:15px;opacity:.32;cursor:pointer;
+    pointer-events:auto}
+
+  /* ---------- 底部按钮条 ---------- */
+  #bar{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:14px 18px calc(20px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;align-items:center;gap:14px;
+    background:linear-gradient(rgba(253,247,238,0), rgba(253,247,238,.96) 45%)}
+  #bar .row{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .btn{font-family:inherit;font-size:19px;font-weight:800;letter-spacing:.04em;white-space:nowrap;
+    color:#fff;border:0;border-radius:30px;padding:18px 30px;cursor:pointer;
+    background:linear-gradient(180deg,#FF9A3D,var(--brand));
+    box-shadow:0 5px 0 #C85A00, 0 8px 18px rgba(255,122,0,.30);
+    transition:transform .12s,box-shadow .12s}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #C85A00,0 3px 10px rgba(255,122,0,.3)}
+  .btn.ghost{background:none;color:var(--ink2);box-shadow:none;font-size:15px;font-weight:600;
+    padding:19px 14px;text-decoration:underline;text-underline-offset:4px}
+  .btn[hidden]{display:none}
+  #bar .note{font-size:15px;color:var(--ink2);font-weight:600;text-align:center;min-height:20px}
+
+  /* ---------- 关卡提示条（常驻小字） ----------
+     放底部：顶部让给会话气泡，两者不抢同一块地方。 */
+  #hint{position:absolute;left:0;right:0;bottom:134px;z-index:4;text-align:center;
+    font-size:17px;font-weight:700;color:var(--gold-deep);pointer-events:none;
+    opacity:0;transition:opacity .3s}
+  #hint.on{opacity:1}
+
+  /* ---------- 揭晓横幅 ---------- */
+  #verdict{position:absolute;left:0;right:0;top:44%;z-index:6;text-align:center;
+    pointer-events:none;opacity:0;transform:scale(.9);transition:opacity .25s,transform .25s}
+  #verdict.on{opacity:1;transform:scale(1)}
+  #verdict span{display:inline-block;font-size:24px;font-weight:800;color:#fff;
+    background:rgba(38,30,22,.94);padding:11px 30px;border-radius:28px;
+    box-shadow:0 8px 24px rgba(60,45,25,.28)}
+  #verdict span.good{background:linear-gradient(180deg,#F0B44E,var(--gold-deep));
+    box-shadow:0 8px 26px rgba(184,120,24,.42)}
+
+  @media (min-width:760px){ #hud h1{font-size:22px} #bubble .txt{font-size:20px} }
+
+  /* ---------- 点错时被点的那位开口说一句话 ----------
+     这是第 2 关"平民喊冤"那套搬到第 1 关：与其只是化成一团灰雾，
+     不如让她开口。点错变成一个小笑点，而不是一次失败。 */
+  #taunts{position:absolute;left:0;right:0;top:150px;bottom:96px;z-index:6;pointer-events:none;overflow:hidden}
+  .taunt{position:absolute;transform:translate(-50%,-100%);
+    background:#fff;border:2px solid rgba(42,33,24,.16);border-radius:14px;
+    padding:9px 14px;font-size:16px;font-weight:700;line-height:1.45;
+    max-width:200px;text-align:center;color:var(--ink);
+    box-shadow:0 4px 14px rgba(90,70,40,.18);
+    opacity:0;animation:tIn .22s cubic-bezier(.34,1.4,.6,1) forwards}
+  .taunt::after{content:'';position:absolute;left:50%;bottom:-8px;width:12px;height:12px;
+    margin-left:-6px;background:#fff;border-right:2px solid rgba(42,33,24,.16);
+    border-bottom:2px solid rgba(42,33,24,.16);transform:rotate(45deg)}
+  .taunt.out{opacity:0;transition:opacity .35s}
+  @keyframes tIn{from{opacity:0;transform:translate(-50%,-76%) scale(.86)}to{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+
+  /* ---------- 记住她的样子（第 4 关要用） ---------- */
+  #heroTag{position:absolute;transform:translate(-50%,-100%);z-index:7;pointer-events:none;
+    background:#fff;border:2.5px solid var(--gold);border-radius:16px;
+    padding:9px 16px;font-size:17px;font-weight:800;color:var(--gold-deep);
+    box-shadow:0 8px 24px rgba(184,120,24,.26);text-align:center;
+    opacity:0;transition:opacity .4s,transform .4s}
+  #heroTag.on{opacity:1}
+  #heroTag small{display:block;font-size:14px;font-weight:600;color:var(--ink2);margin-top:2px}
+  #heroGlow{position:absolute;left:0;right:0;top:150px;bottom:96px;z-index:3;pointer-events:none;
+    opacity:0;transition:opacity .6s ease-out;
+    background:radial-gradient(circle at 50% 52%, rgba(240,180,78,.34) 0%, rgba(232,163,61,.16) 28%, rgba(232,163,61,0) 62%)}
+  #heroGlow.on{opacity:1}
+  #bubble .txt b.nm,.taunt b.nm{background:linear-gradient(transparent 54%,rgba(194,90,0,.32) 54%);border-radius:3px;padding:0 2px}
+</style>
+<link rel="stylesheet" href="./src/poster.css">
+</head>
+<body data-boot="正在进入王国花园……">
+<div id="poster-top" style="background-image:url('./art/level1.png')"></div>
+  <div id="stage"></div>
+  <div id="heroGlow"></div>
+  <div id="fog"></div>
+  <div id="taunts"><div id="heroTag"></div></div>
+
+  <div id="hud">
+    <span class="lv">1 / 5</span>
+    <h1>失踪的公主</h1>
+    <span class="sp"></span>
+  </div>
+
+  <div id="hint"></div>
+  <div id="verdict"><span id="verdictTxt"></span></div>
+
+  <div id="bubble">
+    <div class="face" id="bubbleFace">👑</div>
+    <div class="say">
+      <div class="who" id="bubbleWho">国王</div>
+      <div class="txt" id="bubbleTxt"></div>
+      <span class="spk" id="bubbleSpk" title="朗读">🔊</span>
+    </div>
+  </div>
+
+  <div id="bar">
+    <div class="row">
+      <button class="btn" id="btnMain">继续</button>
+    </div>
+    <div class="note" id="barNote"></div>
+  </div>
+
+  <!-- 加载层 + 气泡让位：普通 script，解析时就执行（早于上面的模块图） -->
+  <script src="./src/ui-boot.js"></script>
+  <script type="module" src="./src/level1.js"></script>
+</body>
+</html>

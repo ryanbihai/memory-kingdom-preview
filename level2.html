@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>记忆王国 · 第二关 抓住间谍</title>
+<meta name="description" content="在人群里找出那个心虚的间谍。越像的干扰项，越要看清楚。">
+<meta property="og:title" content="记忆王国 · 第二关 抓住间谍">
+<meta property="og:description" content="在人群里找出那个心虚的间谍。越像的干扰项，越要看清楚。">
+<meta property="og:image" content="https://www.ihaola.com.cn/images/memory-kingdom-cover.png">
+<meta property="og:image:width" content="460">
+<meta property="og:image:height" content="460">
+<style>
+  :root{
+    --ink:#241F1A; --ink2:#6B5D4F; --paper:#F7F4EE;
+    --blue:#3E6FC4; --blue-deep:#2A4E92; --blue-lite:#7FA3E0;
+    --brand:#FF7A00;
+  }
+  *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    -webkit-user-select:none;user-select:none;touch-action:none;
+  }
+
+  /* 舞台刻意 inset：上面留标题+气泡+画像条，下面留按钮。
+     第二关比第一关多一条"画像条"，所以上边距更大。 */
+  #stage{position:absolute;left:0;right:0;top:150px;bottom:92px;touch-action:none;
+    transition:filter 1.2s ease-out;}
+  #stage canvas{display:block}
+  /* 关卡进行中：冷灰、褪色。过关后 satured 拉满并偏蓝（第二关是"洞察之眼"） */
+  #stage.faded{filter:saturate(.66) sepia(.06) contrast(.97) brightness(1.03)}
+  #stage.solved{filter:saturate(1.18) brightness(1.06) contrast(1.02) hue-rotate(-6deg)}
+
+  #fog{position:absolute;left:0;right:0;top:150px;bottom:92px;z-index:2;pointer-events:none;opacity:0;
+    transition:opacity .7s ease-in-out;
+    background:radial-gradient(ellipse at 50% 45%, rgba(200,205,214,.66) 0%, rgba(176,183,196,.55) 58%, rgba(206,211,220,.34) 100%);}
+  #fog.on{opacity:1}
+
+  /* ---------- HUD ---------- */
+  #hud{position:absolute;top:0;left:0;right:0;z-index:4;padding:16px 18px 22px;
+    display:flex;align-items:baseline;gap:12px;pointer-events:none;
+    background:linear-gradient(rgba(247,244,238,.94) 55%, rgba(247,244,238,0));}
+  #hud h1{font-size:20px;font-weight:800}
+  #hud .lv{font-size:14px;font-weight:700;color:var(--blue-deep);
+    border:1.5px solid var(--blue-deep);border-radius:20px;padding:2px 10px}
+  #hud .sp{flex:1}
+
+  /* ---------- 会话气泡 ---------- */
+  #bubble{position:absolute;left:16px;right:16px;top:56px;z-index:5;
+    display:flex;gap:12px;align-items:flex-start;pointer-events:none;
+    opacity:0;transform:translateY(-10px);transition:opacity .3s,transform .3s}
+  #bubble.on{opacity:1;transform:translateY(0)}
+  #bubble .face{width:52px;height:52px;flex:none;border-radius:15px;
+    background:linear-gradient(160deg,#D6E2F6,#AFC6EA);
+    border:2px solid rgba(36,31,26,.16);
+    display:flex;align-items:center;justify-content:center;font-size:23px}
+  #bubble .say{position:relative;flex:1;min-width:0;
+    background:rgba(255,255,255,.96);border:2px solid rgba(36,31,26,.14);
+    border-radius:16px;border-top-left-radius:4px;padding:13px 16px;
+    box-shadow:0 4px 14px rgba(40,50,80,.12)}
+  #bubble .who{font-size:13px;font-weight:700;color:var(--blue-deep);margin-bottom:6px}
+  #bubble .txt{font-size:18px;line-height:1.6;font-weight:500;overflow-wrap:anywhere}
+  #bubble .txt b{color:#2A4E92;font-weight:800}
+  #bubble .spk{position:absolute;right:9px;top:9px;font-size:15px;opacity:.32;cursor:pointer;
+    pointer-events:auto}
+
+  /* ---------- 平民台词气泡（贴在人物头顶） ---------- */
+  #taunts{position:absolute;left:0;right:0;top:150px;bottom:92px;z-index:6;pointer-events:none;overflow:hidden}
+
+  /* 画像条与集市之间的分隔：让"参考资料"和"题面"一眼分得开 */
+  #stripbar{position:absolute;left:18px;right:18px;top:0;height:0;
+    border-top:2px dashed rgba(42,78,146,.28);opacity:0;transition:opacity .4s}
+  #stripbar.on{opacity:1}
+  #stripbar span{position:absolute;left:50%;transform:translate(-50%,-50%);
+    background:var(--paper);padding:0 12px;font-size:13px;font-weight:700;
+    letter-spacing:.08em;color:var(--blue-deep);opacity:.85}
+  .taunt{position:absolute;transform:translate(-50%,-100%);
+    background:rgba(255,255,255,.97);border:2px solid rgba(36,31,26,.16);
+    border-radius:14px;padding:8px 13px;font-size:15px;font-weight:700;line-height:1.4;
+    white-space:nowrap;color:var(--ink);box-shadow:0 4px 12px rgba(40,50,80,.16);
+    animation:tauntIn .28s cubic-bezier(.34,1.56,.64,1);}
+  .taunt.hit{background:linear-gradient(180deg,#4E86D8,var(--blue-deep));color:#fff;border-color:var(--blue-deep)}
+  @keyframes tauntIn{from{opacity:0;transform:translate(-50%,-84%) scale(.86)}to{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+  .taunt.out{opacity:0;transition:opacity .35s}
+
+  /* ---------- 底部 ---------- */
+  #bar{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:14px 20px calc(20px + env(safe-area-inset-bottom));
+    display:flex;gap:12px;justify-content:center;align-items:center;
+    background:linear-gradient(rgba(247,244,238,0), rgba(247,244,238,.96) 45%)}
+  .btn{font-family:inherit;font-size:19px;font-weight:800;letter-spacing:.04em;
+    color:#fff;border:0;border-radius:30px;padding:18px 34px;cursor:pointer;
+    background:linear-gradient(180deg,#FF9A3D,var(--brand));
+    box-shadow:0 5px 0 #C85A00, 0 8px 18px rgba(255,122,0,.30);
+    transition:transform .12s,box-shadow .12s}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #C85A00,0 3px 10px rgba(255,122,0,.3)}
+  .btn.ghost{background:none;color:var(--ink2);box-shadow:none;font-size:15px;font-weight:600;
+    padding:19px 16px;text-decoration:underline;text-underline-offset:4px}
+  .btn[hidden]{display:none}
+  #bar .note{font-size:15px;color:var(--ink2);font-weight:600}
+
+  #hint{position:absolute;left:0;right:0;bottom:96px;z-index:4;text-align:center;
+    font-size:17px;font-weight:700;color:var(--blue-deep);pointer-events:none;
+    opacity:0;transition:opacity .3s}
+  #hint.on{opacity:1}
+
+  #verdict{position:absolute;left:0;right:0;top:44%;z-index:7;text-align:center;
+    pointer-events:none;opacity:0;transform:scale(.9);transition:opacity .25s,transform .25s}
+  #verdict.on{opacity:1;transform:scale(1)}
+  #verdict span{display:inline-block;font-size:24px;font-weight:800;color:#fff;
+    background:rgba(30,36,50,.94);padding:11px 30px;border-radius:28px;
+    box-shadow:0 8px 24px rgba(30,40,70,.3)}
+  #verdict span.good{background:linear-gradient(180deg,#5E93DE,var(--blue-deep));
+    box-shadow:0 8px 26px rgba(42,78,146,.42)}
+  #bubble .txt b.nm{background:linear-gradient(transparent 54%,rgba(42,78,146,.28) 54%);border-radius:3px;padding:0 2px}
+</style>
+<link rel="stylesheet" href="./src/poster.css">
+</head>
+<body data-boot="正在进入热闹集市……">
+<div id="poster-top" style="background-image:url('./art/level2.png')"></div>
+  <div id="stage"></div>
+  <div id="fog"></div>
+  <div id="taunts">
+    <div id="stripbar"><span>队长给的画像</span></div>
+  </div>
+
+  <div id="hud">
+    <span class="lv">2 / 5</span>
+    <h1>抓住间谍</h1>
+    <span class="sp"></span>
+  </div>
+
+  <div id="hint"></div>
+  <div id="verdict"><span id="verdictTxt"></span></div>
+
+  <div id="bubble">
+    <div class="face" id="bubbleFace">🛡️</div>
+    <div class="say">
+      <div class="who" id="bubbleWho">侦查队长</div>
+      <div class="txt" id="bubbleTxt"></div>
+      <span class="spk" id="bubbleSpk" title="朗读">🔊</span>
+    </div>
+  </div>
+
+  <div id="bar">
+    <button class="btn" id="btnMain">继续</button>
+    <span class="note" id="barNote"></span>
+  </div>
+
+  <!-- 加载层 + 气泡让位：普通 script，解析时就执行（早于上面的模块图） -->
+  <script src="./src/ui-boot.js"></script>
+  <script type="module" src="./src/level2.js"></script>
+</body>
+</html>

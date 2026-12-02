@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>记忆王国 · 第三关 三片领地</title>
+<meta name="description" content="跟着军师的笔记，在三片领地之间来回切换，按线索完成任务。">
+<meta property="og:title" content="记忆王国 · 第三关 三片领地">
+<meta property="og:description" content="跟着军师的笔记，在三片领地之间来回切换，按线索完成任务。">
+<meta property="og:image" content="https://www.ihaola.com.cn/images/memory-kingdom-cover.png">
+<meta property="og:image:width" content="460">
+<meta property="og:image:height" content="460">
+<style>
+  :root{
+    --ink:#2A2118; --ink2:#6B5D4F; --paper:#FBF6EE;
+    --red:#C4553A; --red-deep:#9E3F27;
+    --brand:#FF7A00;
+  }
+  *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  body{background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    -webkit-user-select:none;user-select:none;touch-action:none}
+
+  /* 舞台刻意 inset：上面留标题+气泡，下面留令牌条。第三关的红是"应变之剑"。 */
+  #stage{position:absolute;left:0;right:0;top:150px;bottom:120px;touch-action:none;
+    transition:filter 1.2s ease-out}
+  #stage canvas{display:block}
+  #stage.faded{filter:saturate(.68) sepia(.09) contrast(.97) brightness(1.04)}
+  #stage.solved{filter:saturate(1.16) brightness(1.05) contrast(1.02)}
+
+  #fog{position:absolute;left:0;right:0;top:150px;bottom:120px;z-index:2;pointer-events:none;opacity:0;
+    transition:opacity .7s ease-in-out;
+    background:radial-gradient(ellipse at 50% 45%, rgba(200,192,180,.62) 0%, rgba(178,170,158,.55) 58%, rgba(210,204,196,.32) 100%)}
+  #fog.on{opacity:1}
+
+  /* ---------- HUD ---------- */
+  #hud{position:absolute;top:0;left:0;right:0;z-index:4;padding:16px 18px 22px;
+    display:flex;align-items:baseline;gap:10px;pointer-events:none;
+    background:linear-gradient(rgba(251,246,238,.94) 55%, rgba(251,246,238,0))}
+  #hud h1{font-size:20px;font-weight:800}
+  #hud .lv{font-size:14px;font-weight:700;color:var(--red-deep);
+    border:1.5px solid var(--red-deep);border-radius:20px;padding:2px 10px}
+  #hud .sp{flex:1}
+
+  /* ---------- 标准条（本批要挑什么样的）----------
+     明示。之前那版把规则藏起来让玩家自己悟，结果是不知道错在哪、
+     只能乱点 —— 对 40–60 岁的休闲玩家，那不叫难度，叫劝退。
+     这一关真正的考验不是"猜规则"，是"规则换了你还转不转得过来"，
+     所以标准一直摆在屏幕上，但每一批都不一样。 */
+  #standard{position:absolute;left:0;right:0;top:52px;z-index:6;
+    display:flex;justify-content:center;pointer-events:none}
+  #standard .pill{display:inline-flex;align-items:center;gap:10px;
+    background:#fff;border:2.5px solid var(--red);border-radius:24px;
+    padding:9px 20px 9px 16px;box-shadow:0 5px 16px rgba(158,63,39,.18)}
+  #standard .lab{font-size:13px;font-weight:700;color:var(--red-deep);opacity:.75}
+  #standard .val{font-size:21px;font-weight:900;color:var(--red-deep);letter-spacing:.02em}
+  #standard .ico{font-size:19px;line-height:1}
+  /* 换批时翻一下，让"标准变了"这件事被看见 */
+  #standard.flip .pill{animation:flipPill .6s cubic-bezier(.34,1.3,.5,1)}
+  @keyframes flipPill{
+    0%{transform:rotateX(0) scale(1)}
+    38%{transform:rotateX(88deg) scale(.9);opacity:.25}
+    62%{transform:rotateX(-16deg) scale(1.06);opacity:1}
+    100%{transform:rotateX(0) scale(1)}
+  }
+
+  /* ---------- 会话气泡 ---------- */
+  #bubble{position:absolute;left:16px;right:16px;top:112px;z-index:5;
+    display:flex;gap:12px;align-items:flex-start;pointer-events:none;
+    opacity:0;transform:translateY(-10px);transition:opacity .3s,transform .3s}
+  #bubble.on{opacity:1;transform:translateY(0)}
+  #bubble .face{width:52px;height:52px;flex:none;border-radius:15px;
+    background:linear-gradient(160deg,#F0D9C4,#DDB694);
+    border:2px solid rgba(42,33,24,.16);
+    display:flex;align-items:center;justify-content:center;font-size:24px}
+  #bubble .say{position:relative;flex:1;min-width:0;
+    background:rgba(255,255,255,.96);border:2px solid rgba(42,33,24,.14);
+    border-radius:16px;border-top-left-radius:4px;padding:13px 16px;
+    box-shadow:0 4px 14px rgba(90,60,40,.12)}
+  #bubble .who{font-size:13px;font-weight:700;color:var(--red-deep);margin-bottom:6px}
+  #bubble .txt{font-size:18px;line-height:1.6;font-weight:500;overflow-wrap:anywhere}
+  #bubble .txt b{color:#B23A16;font-weight:800}
+  #bubble .spk{position:absolute;right:9px;top:9px;font-size:15px;opacity:.32;cursor:pointer;
+    pointer-events:auto}
+
+  /* ---------- 头顶的 ✓ / ✗ 与"愣一下"的台词 ---------- */
+  #marks{position:absolute;left:0;right:0;top:150px;bottom:120px;z-index:6;pointer-events:none;overflow:hidden}
+  .mark{position:absolute;transform:translate(-50%,-100%);
+    font-size:40px;font-weight:900;line-height:1;
+    animation:markIn .3s cubic-bezier(.34,1.56,.64,1)}
+  .mark.ok{color:#3E8E5A;text-shadow:0 2px 0 rgba(255,255,255,.85)}
+  .mark.no{color:#C4553A;text-shadow:0 2px 0 rgba(255,255,255,.85)}
+  @keyframes markIn{from{opacity:0;transform:translate(-50%,-70%) scale(.6)}to{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+  .mark.out{opacity:0;transition:opacity .4s}
+
+  /* 令牌飞过去。平时藏着 —— 只在"点将"那一下出现 */
+  #tokenFly{position:absolute;width:46px;height:46px;z-index:7;pointer-events:none;
+    left:50%;top:100%;transform:translate(-50%,-50%);opacity:0;
+    transition:left .34s cubic-bezier(.4,1.4,.6,1), top .34s cubic-bezier(.4,1.4,.6,1), opacity .22s}
+  #tokenFly svg{width:100%;height:100%;filter:drop-shadow(0 3px 5px rgba(90,60,20,.35))}
+  #tokenFly.show{opacity:1}
+
+  /* 点错时被点的那位自己开口。台词按这一批的标准分类 —— 见 level3.js 的 TAUNTS */
+  #taunts{position:absolute;inset:0;pointer-events:none}
+  .taunt{position:absolute;transform:translate(-50%,-100%);
+    background:#fff;border:2px solid rgba(42,33,24,.16);border-radius:14px;
+    padding:9px 14px;font-size:16px;font-weight:700;line-height:1.45;
+    max-width:220px;text-align:center;color:var(--ink);white-space:nowrap;
+    box-shadow:0 4px 14px rgba(90,60,40,.18);
+    opacity:0;animation:tIn .22s cubic-bezier(.34,1.4,.6,1) forwards}
+  .taunt::after{content:'';position:absolute;left:50%;bottom:-8px;width:12px;height:12px;
+    margin-left:-6px;background:#fff;border-right:2px solid rgba(42,33,24,.16);
+    border-bottom:2px solid rgba(42,33,24,.16);transform:rotate(45deg)}
+  .taunt.out{opacity:0;transition:opacity .35s}
+  @keyframes tIn{from{opacity:0;transform:translate(-50%,-76%) scale(.86)}to{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+
+  /* ---------- 底部：令牌 + 军师的笔记 ---------- */
+  #bar{position:absolute;left:0;right:0;bottom:0;z-index:5;
+    padding:14px 18px calc(18px + env(safe-area-inset-bottom));
+    background:linear-gradient(rgba(251,246,238,0), rgba(251,246,238,.97) 40%)}
+  #hint{text-align:center;font-size:17px;font-weight:700;color:var(--red-deep);
+    margin-bottom:14px;min-height:24px}
+  #bar .row{display:flex;gap:12px;justify-content:center;align-items:center}
+  .btn{font-family:inherit;font-size:19px;font-weight:800;letter-spacing:.04em;
+    color:#fff;border:0;border-radius:30px;padding:17px 32px;cursor:pointer;
+    background:linear-gradient(180deg,#F08A5E,var(--red));
+    box-shadow:0 5px 0 var(--red-deep), 0 8px 18px rgba(196,85,58,.28);
+    transition:transform .12s,box-shadow .12s}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--red-deep)}
+  .btn.ghost{background:none;color:var(--ink2);box-shadow:none;font-size:15px;font-weight:600;
+    padding:19px 14px;text-decoration:underline;text-underline-offset:4px}
+  .btn[hidden]{display:none}
+  #barNote{font-size:15px;color:var(--ink2);font-weight:600;text-align:center;margin-top:14px;min-height:20px}
+
+  /* 军师的笔记：一块"翻开的册子" */
+  #note{position:absolute;left:16px;right:16px;bottom:112px;z-index:8;
+    background:#FFFDF7;border:2px solid rgba(42,33,24,.2);
+    border-left:8px solid var(--red);border-radius:10px;
+    padding:18px 18px;box-shadow:0 10px 30px rgba(90,60,40,.22);
+    opacity:0;transform:translateY(14px);transition:opacity .35s,transform .35s;pointer-events:none}
+  #note.on{opacity:1;transform:translateY(0)}
+  #note .t{font-size:13px;font-weight:800;letter-spacing:.12em;color:var(--red-deep);margin-bottom:10px}
+  #note .c{font-size:18px;line-height:1.7;font-weight:500}
+  #note .c b{color:#B23A16;font-weight:800}
+
+  #verdict{position:absolute;left:0;right:0;top:42%;z-index:9;text-align:center;
+    pointer-events:none;opacity:0;transform:scale(.9);transition:opacity .25s,transform .25s}
+  #verdict.on{opacity:1;transform:scale(1)}
+  #verdict span{display:inline-block;font-size:24px;font-weight:800;color:#fff;
+    background:rgba(46,30,24,.94);padding:11px 30px;border-radius:28px;
+    box-shadow:0 8px 24px rgba(80,40,20,.3)}
+  #verdict span.good{background:linear-gradient(180deg,#E8825A,var(--red-deep))}
+</style>
+<link rel="stylesheet" href="./src/poster.css">
+</head>
+<body data-boot="正在赶往三片领地……">
+<div id="poster-top" style="background-image:url('./art/level3.png')"></div>
+  <div id="stage"></div>
+  <div id="fog"></div>
+  <div id="marks">
+    <div id="taunts"></div>
+    <div id="tokenFly">
+      <svg viewBox="0 0 44 44" aria-hidden="true">
+        <circle cx="22" cy="22" r="19" fill="#F0B44E" stroke="#B87818" stroke-width="3"/>
+        <circle cx="22" cy="22" r="13" fill="none" stroke="#B87818" stroke-width="2" opacity=".55"/>
+        <path d="M22 11 l3.4 6.9 7.6 1.1 -5.5 5.4 1.3 7.6 -6.8-3.6 -6.8 3.6 1.3-7.6 -5.5-5.4 7.6-1.1z" fill="#8A5A0E"/>
+      </svg>
+    </div>
+  </div>
+
+  <div id="hud">
+    <span class="lv">3 / 5</span>
+    <h1>三片领地</h1>
+    <span class="sp"></span>
+  </div>
+
+  <div id="standard">
+    <div class="pill"><span class="ico" id="stdIco">👂</span><span class="lab">护卫的特征</span><span class="val" id="stdVal">—</span></div>
+  </div>
+
+  <div id="note"><div class="t">军师的笔记</div><div class="c" id="noteTxt"></div></div>
+  <div id="verdict"><span id="verdictTxt"></span></div>
+
+  <div id="bubble">
+    <div class="face" id="bubbleFace">🧙</div>
+    <div class="say">
+      <div class="who" id="bubbleWho">军师</div>
+      <div class="txt" id="bubbleTxt"></div>
+      <span class="spk" id="bubbleSpk" title="朗读">🔊</span>
+    </div>
+  </div>
+
+  <div id="bar">
+    <div id="hint"></div>
+    <div class="row">
+      <button class="btn" id="btnMain" hidden>下一片领地</button>
+    </div>
+    <div id="barNote"></div>
+  </div>
+
+  <!-- 加载层 + 气泡让位：普通 script，解析时就执行（早于上面的模块图） -->
+  <script src="./src/ui-boot.js"></script>
+  <script type="module" src="./src/level3.js"></script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>记忆王国 · 认知锻炼小游戏</title>
+<meta name="description" content="小忆公主在褪色的记忆王国里被劫走，走完五关把她救回来。每一关对应一类认知能力，最后得到一张可以转发的认知成绩单。">
+<meta property="og:title" content="记忆王国 · 认知锻炼小游戏">
+<meta property="og:description" content="小忆公主在褪色的记忆王国里被劫走，走完五关把她救回来。每一关对应一类认知能力，最后得到一张可以转发的认知成绩单。">
+<meta property="og:url" content="https://www.ihaola.com.cn/launch/haola/memory-kingdom">
+<meta property="og:image" content="https://www.ihaola.com.cn/images/memory-kingdom-cover.png">
+<meta property="og:image:width" content="460">
+<meta property="og:image:height" content="460">
+<meta property="og:type" content="website">
+<style>
+  /* 封面 = 一张游戏海报：大图铺满，标题在上，只有一颗「开始」按钮。
+     大图最终换成 AI 生成的主视觉，替换 art/cover.png 即可（比例 780×1688）。
+     下面 .demon / .fog / .ember 是气氛层，若生成图里已经画了魔王，可整块删掉。 */
+  :root{
+    --gold1:#FFF4CE;--gold2:#F7C75B;--gold3:#D8872A;
+    --brand1:#FF9A3D;--brand2:#FF7A00;--brand3:#C85A00;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overscroll-behavior:none}
+  body{background:#151416;display:flex;justify-content:center;align-items:stretch;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    -webkit-text-size-adjust:100%;text-size-adjust:100%}
+  .poster{position:relative;width:100%;max-width:430px;min-height:100vh;min-height:100dvh;overflow:hidden;
+    background:#2a2a2e;color:#fff}
+
+  /* ---- 大图 ---- */
+  .art{position:absolute;inset:0;background-image:url(./art/cover.png);
+    background-size:cover;background-position:center;
+    filter:saturate(1.04) brightness(.72) contrast(1.04)}
+  .shade-top{position:absolute;left:0;right:0;top:0;height:38%;
+    background:linear-gradient(180deg, rgba(16,14,16,.94) 0%, rgba(16,14,16,.62) 46%, rgba(16,14,16,0) 100%)}
+  .shade-bot{position:absolute;left:0;right:0;bottom:0;height:42%;
+    background:linear-gradient(0deg, rgba(14,12,13,.98) 0%, rgba(14,12,13,.78) 46%, rgba(14,12,13,0) 100%)}
+
+  /* ---- 气氛层 ---- */
+  .fog{position:absolute;border-radius:50%;filter:blur(26px);pointer-events:none}
+  .f1{width:120%;aspect-ratio:2/1;left:-10%;top:24%;background:rgba(206,200,194,.16)}
+  .f2{width:120%;aspect-ratio:2/1;right:-24%;top:36%;background:rgba(180,174,170,.14)}
+  .demon{position:absolute;left:50%;top:15%;transform:translateX(-50%);
+    width:118%;aspect-ratio:1.3/1;filter:blur(3px);opacity:.9;pointer-events:none}
+  .demon .mass{position:absolute;inset:0;border-radius:50% 44% 48% 52% / 58% 46% 54% 42%;
+    background:radial-gradient(closest-side at 50% 44%, rgba(18,14,16,.96), rgba(26,20,22,.6) 58%, rgba(26,20,22,0) 100%)}
+  .demon .eye{position:absolute;top:38%;width:16%;height:5.2%;border-radius:50%;
+    background:radial-gradient(closest-side,#FF5B3D,#C2200E 70%,rgba(194,32,14,0) 100%);
+    box-shadow:0 0 30px 9px rgba(255,70,40,.5);transform:rotate(-7deg)}
+  .demon .e1{left:27%}
+  .demon .e2{left:59%;transform:rotate(7deg)}
+
+  /* ---- 五件信物：从雾里浮起的火星 ---- */
+  .ember{position:absolute;display:grid;place-items:center;border-radius:50%;z-index:2;
+    background:radial-gradient(circle at 34% 30%, rgba(255,255,255,.95), rgba(255,232,190,.5) 44%, rgba(255,220,170,0) 76%);
+    filter:drop-shadow(0 0 12px rgba(255,214,150,.8))}
+  .ember svg{opacity:.94;display:block}
+  .m1{width:11.3%;aspect-ratio:1;left:9%;top:63%}
+  .m2{width:10.3%;aspect-ratio:1;left:28%;top:59%}
+  .m3{width:11.3%;aspect-ratio:1;right:9%;top:63%}
+  .m4{width:10.3%;aspect-ratio:1;right:28%;top:59%}
+  .m5{width:9.2%;aspect-ratio:1;left:45.4%;top:57%}
+
+  /* ---- 标题 ---- */
+  .logo{position:absolute;left:0;right:0;top:7.5%;text-align:center;z-index:6;padding:0 16px}
+  .logo .en{font-size:11px;letter-spacing:.42em;font-weight:700;color:rgba(255,250,240,.6);
+    margin-bottom:.4em;text-indent:.42em}
+  .logo h1{font-size:clamp(48px,15vw,64px);line-height:1.04;font-weight:900;letter-spacing:.04em;
+    background:linear-gradient(180deg,var(--gold1) 6%,var(--gold2) 46%,var(--gold3) 96%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    -webkit-text-stroke:1.5px rgba(78,50,22,.9);
+    filter:drop-shadow(0 4px 0 rgba(58,34,10,.45)) drop-shadow(0 10px 18px rgba(0,0,0,.42))}
+  .logo .sub{margin-top:.6em;font-size:clamp(12px,3.6vw,14px);letter-spacing:.3em;text-indent:.3em;
+    font-weight:700;color:rgba(255,248,235,.86);text-shadow:0 2px 8px rgba(0,0,0,.55)}
+
+  /* ---- 入口 ---- */
+  .cta{position:absolute;left:0;right:0;bottom:calc(32px + env(safe-area-inset-bottom));
+    z-index:7;text-align:center;padding:0 24px}
+  .hook{font-size:clamp(14px,4vw,16px);font-weight:700;letter-spacing:.06em;
+    color:rgba(255,246,230,.92);text-shadow:0 2px 10px rgba(0,0,0,.6);margin-bottom:14px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:10px;
+    width:100%;max-width:310px;margin:0 auto;height:58px;border-radius:30px;
+    background:linear-gradient(180deg,var(--brand1),var(--brand2));
+    box-shadow:0 6px 0 var(--brand3), 0 14px 28px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.45);
+    color:#fff;font-size:21px;font-weight:900;letter-spacing:.1em;text-indent:.1em;text-decoration:none}
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--brand3), 0 8px 18px rgba(0,0,0,.4)}
+  .btn .arrow{width:0;height:0;border-left:11px solid #fff;border-top:7px solid transparent;border-bottom:7px solid transparent;opacity:.92}
+
+  @media (min-height:900px){ .logo{top:9%} }
+</style>
+</head>
+<body>
+<div class="poster">
+  <div class="art"></div>
+  <div class="fog f1"></div>
+  <div class="fog f2"></div>
+  <div class="demon"><div class="mass"></div><div class="eye e1"></div><div class="eye e2"></div></div>
+  <div class="shade-top"></div>
+  <div class="shade-bot"></div>
+
+  <div class="ember m1"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F0B45A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="9.6" rx="6.1" ry="7.1" fill="#F0B45A" fill-opacity=".2"/><path d="M12 16.7v3.6"/><path d="M9 21.4h6"/></svg></div>
+  <div class="ember m2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7BA6EC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.4 12S5.9 5.6 12 5.6 21.6 12 21.6 12 18.1 18.4 12 18.4 2.4 12 2.4 12z" fill="#7BA6EC" fill-opacity=".2"/><circle cx="12" cy="12" r="3.3" fill="#7BA6EC" stroke="none"/></svg></div>
+  <div class="ember m5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EE8667" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l2.9 3.6V14h-5.8V6.4z" fill="#EE8667" stroke="none"/><path d="M6.4 14h11.2"/><path d="M12 14v5.6"/><path d="M10 21.2h4"/></svg></div>
+  <div class="ember m4"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6FD3C4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.8 3.4h10.4"/><path d="M6.8 20.6h10.4"/><path d="M8 3.4v3.3c0 2.6 4 3.3 4 5.3s4-2.7 4-5.3V3.4" fill="#6FD3C4" fill-opacity=".25"/><path d="M8 20.6v-3.3c0-2.6 4-3.3 4-5.3"/><path d="M16 20.6v-3.3c0-2.6-4-3.3-4-5.3"/></svg></div>
+  <div class="ember m3"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B49AF0" stroke-width="1.9"><ellipse cx="7.2" cy="12" rx="4.3" ry="5.3"/><ellipse cx="12" cy="12" rx="4.3" ry="5.3"/><ellipse cx="16.8" cy="12" rx="4.3" ry="5.3"/><circle cx="12" cy="12" r="1.5" fill="#B49AF0" stroke="none"/></svg></div>
+
+  <header class="logo">
+    <div class="en">MEMORY KINGDOM</div>
+    <h1>记忆王国</h1>
+    <div class="sub">记忆不褪色 · 德华安顾来守护</div>
+  </header>
+
+  <div class="cta">
+    <div class="hook">赶在灰雾之前，记住她的脸</div>
+    <a class="btn" href="story.html?at=0">开始冒险<span class="arrow"></span></a>
+  </div>
+</div>
+</body>
+</html>

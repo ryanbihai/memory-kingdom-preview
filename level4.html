@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>记忆王国 · 第四关 真假公主</title>
+<meta name="description" content="三位候选人依次开口，台词里没有身份线索。认出真正的小忆公主。">
+<meta property="og:title" content="记忆王国 · 第四关 真假公主">
+<meta property="og:description" content="三位候选人依次开口，台词里没有身份线索。认出真正的小忆公主。">
+<meta property="og:image" content="https://www.ihaola.com.cn/images/memory-kingdom-cover.png">
+<meta property="og:image:width" content="460">
+<meta property="og:image:height" content="460">
+<style>
+  /* 前三关都是奶油纸，这一关进镜厅 —— 整章换深紫。
+     角色是粉彩的，压在深底上比压在浅底上更亮、更"被看见"，
+     而且和第 1 关的金色花园形成对照：褪色的时候对比更强。 */
+  :root{
+    --ink:#F4EDFF; --ink2:#B7A6D8;
+    --card:#FFFDF9; --cardink:#2A2118;
+    --pur:#9B6BE8; --pur-deep:#5B34A0; --pur-soft:#C6A8FF;
+    --gold:#D9BC7E;
+  }
+  *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  body{background:#120B22;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    -webkit-user-select:none;user-select:none;touch-action:none}
+
+  /* 舞台 inset：上面留标题+提问+气泡，下面留按钮条 */
+  #stage{position:absolute;left:0;right:0;top:150px;bottom:132px;touch-action:none;
+    transition:filter 1.2s ease-out}
+  #stage canvas{display:block}
+  /* 褪色：镜厅变成灰的。用 CSS filter 而不是第二套 rig —— 双 rig 试过，
+     素描版不好看，而且前后对不上号，玩家认不出是同一个人。 */
+  #stage.faded{filter:saturate(.42) brightness(.82) contrast(1.04)}
+  #stage.solved{filter:saturate(1.06) brightness(1.02) contrast(1.02)}
+
+  /* 顶部/底部的暗角，把视线压回中间三个台座 */
+  #vign{position:absolute;left:0;right:0;top:150px;bottom:132px;z-index:3;pointer-events:none;
+    background:
+      linear-gradient(rgba(10,6,20,.34), rgba(10,6,20,0) 20%),
+      linear-gradient(0deg, rgba(10,6,20,.66), rgba(10,6,20,0) 32%)}
+
+  #glow{position:absolute;left:0;right:0;top:150px;bottom:132px;z-index:4;pointer-events:none;
+    opacity:0;transition:opacity .5s ease-out;
+    background:radial-gradient(circle at 50% 46%, rgba(198,168,255,.34) 0%, rgba(150,105,235,.16) 26%, rgba(150,105,235,0) 62%)}
+  #glow.on{opacity:1}
+
+  /* 她头顶打下来的一束光。点对那一刻最要紧的是"光落在她身上" */
+  #beam{position:absolute;left:0;right:0;top:150px;bottom:132px;z-index:5;pointer-events:none;
+    opacity:0;transition:opacity .7s ease-out}
+  #beam.on{opacity:1}
+  #beam .cone{position:absolute;inset:0;
+    background:linear-gradient(180deg, rgba(206,180,255,.15) 0%, rgba(184,150,255,.075) 48%, rgba(176,140,255,.02) 84%, rgba(176,140,255,0) 100%)}
+
+  #fog{position:absolute;left:0;right:0;top:150px;bottom:132px;z-index:5;pointer-events:none;opacity:0;
+    transition:opacity .8s ease-in-out;
+    background:radial-gradient(ellipse at 50% 46%, rgba(198,193,186,.88) 0%, rgba(150,145,142,.92) 54%, rgba(92,88,92,.96) 100%)}
+  #fog.on{opacity:1}
+
+  /* 镜片：点错的时候，那位公主碎成一地镜片 */
+  #shards{position:absolute;left:0;right:0;top:150px;bottom:132px;z-index:7;pointer-events:none;overflow:hidden}
+  .shard{position:absolute;transform-origin:50% 50%;will-change:transform,opacity;
+    background:linear-gradient(152deg, rgba(226,214,255,.96) 0%, rgba(160,132,232,.90) 34%, rgba(92,66,158,.92) 68%, rgba(52,36,96,.95) 100%);
+    box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.42), inset 0 0 18px rgba(198,168,255,.5);
+    animation:shardOut 1.25s cubic-bezier(.18,.62,.4,1) forwards}
+  @keyframes shardOut{
+    0%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}
+    38%{opacity:1}
+    100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.72)}
+  }
+  /* 记忆碎片浮在镜片的"重心"上，而不是整块矩形的正中 ——
+     镜片是三角形，放正中会被裁掉大半 */
+  .shard .frag{position:absolute;transform:translate(-50%,-50%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    color:#fff;text-shadow:0 2px 6px rgba(40,20,80,.8);white-space:nowrap}
+  .shard .frag .i{font-size:26px;line-height:1}
+  .shard .frag .t{font-size:14px;font-weight:800;letter-spacing:.04em}
+
+  /* 紫光汇聚：四条从四角射向她的光束 */
+  #rays{position:absolute;left:0;right:0;top:150px;bottom:132px;z-index:6;pointer-events:none;overflow:hidden;opacity:0;
+    transition:opacity .3s}
+  #rays.on{opacity:1}
+  .ray{position:absolute;height:3px;transform-origin:0 50%;border-radius:3px;
+    background:linear-gradient(90deg, rgba(198,168,255,0) 0%, rgba(198,168,255,.92) 72%, #fff 100%);
+    filter:blur(.6px);animation:rayPulse .5s ease-in-out infinite alternate}
+  .ray.rev{background:linear-gradient(270deg, rgba(198,168,255,0) 0%, rgba(198,168,255,.92) 72%, #fff 100%);transform-origin:100% 50%}
+  @keyframes rayPulse{from{opacity:.5}to{opacity:1}}
+
+  #marks{position:absolute;left:0;right:0;top:150px;bottom:132px;z-index:8;pointer-events:none;overflow:hidden}
+  .mark{position:absolute;transform:translate(-50%,-100%);
+    font-size:40px;font-weight:900;line-height:1;animation:markIn .3s cubic-bezier(.34,1.56,.64,1)}
+  .mark.ok{color:#B9F0C0;text-shadow:0 2px 8px rgba(30,80,40,.9)}
+  .mark.no{color:#FFB4A0;text-shadow:0 2px 8px rgba(90,20,10,.9)}
+  @keyframes markIn{from{opacity:0;transform:translate(-50%,-70%) scale(.6)}to{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+  .mark.out{opacity:0;transition:opacity .4s}
+
+  /* 台座上的说话圈：谁在说话，脚下亮一圈 */
+  .spkring{position:absolute;transform:translate(-50%,-50%);z-index:6;pointer-events:none;
+    width:126px;height:44px;border-radius:50%;opacity:0;transition:opacity .25s;
+    border:3px solid var(--pur-soft);box-shadow:0 0 22px rgba(198,168,255,.75), inset 0 0 18px rgba(198,168,255,.5)}
+  .spkring.on{opacity:1;animation:ringPulse 1.05s ease-in-out infinite}
+  @keyframes ringPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-46%) scale(1.07)}}
+
+  /* ---------- HUD ---------- */
+  #hud{position:absolute;top:0;left:0;right:0;z-index:9;padding:16px 18px 22px;
+    display:flex;align-items:baseline;gap:10px;pointer-events:none;
+    background:linear-gradient(rgba(18,11,34,.96) 55%, rgba(18,11,34,0))}
+  #hud h1{font-size:20px;font-weight:800}
+  #hud .lv{font-size:14px;font-weight:700;color:var(--pur-soft);
+    border:1.5px solid var(--pur-soft);border-radius:20px;padding:2px 10px}
+  #hud .sp{flex:1}
+
+  /* ---------- 提问条（明示这一关要干什么）---------- */
+  #ask{position:absolute;left:0;right:0;top:52px;z-index:10;
+    display:flex;justify-content:center;pointer-events:none;
+    opacity:0;transform:translateY(-8px);transition:opacity .3s,transform .3s}
+  #ask.on{opacity:1;transform:translateY(0)}
+  #ask .pill{display:inline-flex;align-items:center;gap:10px;
+    background:#fff;border:2.5px solid var(--pur);border-radius:24px;
+    padding:8px 20px 8px 16px;box-shadow:0 5px 18px rgba(91,52,160,.42)}
+  #ask .ico{font-size:19px;line-height:1}
+  #ask .lab{font-size:13px;font-weight:700;color:var(--pur-deep);opacity:.75}
+  #ask .val{font-size:21px;font-weight:900;color:var(--pur-deep);letter-spacing:.02em}
+
+  /* ---------- 会话气泡 ---------- */
+  #bubble{position:absolute;left:16px;right:16px;top:110px;z-index:11;
+    display:flex;gap:12px;align-items:flex-start;pointer-events:none;
+    opacity:0;transform:translateY(-10px);transition:opacity .3s,transform .3s}
+  #bubble.on{opacity:1;transform:translateY(0)}
+  #bubble .face{width:52px;height:52px;flex:none;border-radius:15px;
+    background:linear-gradient(160deg,#E7DBFF,#B79BE8);
+    border:2px solid rgba(255,255,255,.5);
+    display:flex;align-items:center;justify-content:center;font-size:24px}
+  #bubble .say{position:relative;flex:1;min-width:0;background:var(--card);
+    border:2px solid rgba(91,52,160,.34);border-radius:16px;border-top-left-radius:4px;
+    padding:13px 16px;box-shadow:0 6px 20px rgba(20,8,44,.5)}
+  #bubble .who{font-size:13px;font-weight:800;color:var(--pur-deep);margin-bottom:6px}
+  #bubble .txt{font-size:18px;line-height:1.6;font-weight:500;color:var(--cardink);overflow-wrap:anywhere}
+  #bubble .txt b{color:#7B3FD4;font-weight:800}
+  #bubble .spk{position:absolute;right:9px;top:9px;font-size:15px;opacity:.34;cursor:pointer;
+    pointer-events:auto}
+
+  /* ---------- 魔王的低语（全屏）---------- */
+  /* z-index 压在 HUD 和底栏之下：低语要盖住的是"画面"，
+     标题和「跳过低语」得保持清晰 —— 否则那个按钮看着像禁用了 */
+  #whisper{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;
+    padding:0 30px;pointer-events:none;opacity:0;transition:opacity .55s;
+    background:radial-gradient(ellipse at 50% 50%, rgba(14,8,28,.70) 0%, rgba(6,3,14,.96) 74%)}
+  #whisper.on{opacity:1}
+  #whisper .box{text-align:center;max-width:420px}
+  #whisper .ico{font-size:56px;line-height:1;margin-bottom:16px;
+    filter:drop-shadow(0 0 22px rgba(160,90,255,.85));animation:breath 2.4s ease-in-out infinite}
+  @keyframes breath{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+  #whisper .tx{font-size:25px;line-height:1.62;font-weight:800;color:#EADCFF;
+    text-shadow:0 3px 18px rgba(120,60,230,.85), 0 0 44px rgba(90,40,190,.6)}
+  #whisper .sub{margin-top:16px;font-size:16px;font-weight:600;color:#A992D6;line-height:1.6}
+
+  /* ---------- 底部 ---------- */
+  #bar{position:absolute;left:0;right:0;bottom:0;z-index:9;
+    padding:14px 18px calc(18px + env(safe-area-inset-bottom));
+    background:linear-gradient(rgba(18,11,34,0), rgba(18,11,34,.97) 38%)}
+  #hint{text-align:center;font-size:18px;font-weight:700;color:var(--pur-soft);
+    margin-bottom:14px;min-height:25px}
+  #bar .row{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .btn{font-family:inherit;font-size:19px;font-weight:800;letter-spacing:.04em;
+    color:#fff;border:0;border-radius:30px;padding:17px 32px;cursor:pointer;
+    background:linear-gradient(180deg,#A97BF0,var(--pur-deep));
+    box-shadow:0 5px 0 #3B2170, 0 9px 22px rgba(120,80,220,.42);
+    transition:transform .12s,box-shadow .12s}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #3B2170}
+  .btn.gold{background:linear-gradient(180deg,#E8CE8E,#B8903C);
+    box-shadow:0 5px 0 #7C5C16, 0 9px 22px rgba(200,160,60,.34)}
+  .btn.ghost{background:none;color:var(--ink2);box-shadow:none;font-size:15px;font-weight:600;
+    padding:19px 14px;text-decoration:underline;text-underline-offset:4px}
+  .btn[hidden]{display:none}
+  #barNote{font-size:15px;color:var(--ink2);font-weight:600;text-align:center;margin-top:14px;min-height:20px}
+
+  /* 记忆碎片：只剩她一个人站在台上，看 2.6 秒 */
+  #fragTag{position:absolute;transform:translate(-50%,-100%);z-index:8;pointer-events:none;
+    background:var(--card);color:var(--pur-deep);border:2.5px solid var(--pur);
+    border-radius:14px;padding:9px 16px;font-size:16px;font-weight:800;white-space:nowrap;
+    box-shadow:0 6px 22px rgba(20,8,44,.55);opacity:0;transition:opacity .3s}
+  #fragTag.on{opacity:1}
+
+  /* 判词放在画面下方（地板上），别盖住她的脸 ——
+     这一关最贵的画面就是"你认出她"的那张脸 */
+  #verdict{position:absolute;left:0;right:0;bottom:17%;z-index:12;text-align:center;
+    pointer-events:none;opacity:0;transform:scale(.9);transition:opacity .25s,transform .25s}
+  #verdict.on{opacity:1;transform:scale(1)}
+  #verdict span{display:inline-block;font-size:23px;font-weight:800;color:#fff;
+    background:rgba(38,18,72,.95);padding:10px 28px;border-radius:26px;
+    box-shadow:0 10px 30px rgba(60,20,130,.6)}
+  #verdict span.good{background:linear-gradient(180deg,#B98CFF,var(--pur-deep))}
+  #bubble .txt b.nm{background:linear-gradient(transparent 54%,rgba(123,63,212,.28) 54%);border-radius:3px;padding:0 2px}
+  /* 名字在深色底上要单独一层"亮块"，只加底纹会糊 */
+  #fragTag b.nm{color:#5B34A0;background:linear-gradient(transparent 54%,rgba(123,63,212,.24) 54%);border-radius:3px;padding:0 2px}
+  #hint b.nm,#whisper .sub b.nm{color:#fff;background:rgba(155,107,232,.62);border-radius:6px;padding:1px 6px}
+</style>
+<link rel="stylesheet" href="./src/poster.css">
+</head>
+<body data-boot="正在进入魔王大厅……">
+<div id="poster-top" style="background-image:url('./art/level4.png')"></div>
+  <div id="stage"></div>
+  <div id="vign"></div>
+  <div id="glow"></div>
+  <div id="beam"><div class="cone" id="beamCone"></div></div>
+  <div id="rays"></div>
+  <div id="fog"></div>
+  <div id="shards"></div>
+  <div id="marks">
+    <div id="fragTag"></div>
+  </div>
+
+  <div id="hud">
+    <span class="lv">4 / 5</span>
+    <h1>真假公主</h1>
+    <span class="sp"></span>
+  </div>
+
+  <div id="ask">
+    <div class="pill"><span class="ico">🔗</span><span class="lab">点出</span><span class="val">小忆公主</span></div>
+  </div>
+
+  <div id="whisper">
+    <div class="box">
+      <div class="ico">😈</div>
+      <div class="tx">你确定……<br>你还记得她长什么样吗？</div>
+      <div class="sub" id="whisperSub"></div>
+    </div>
+  </div>
+
+  <div id="verdict"><span id="verdictTxt"></span></div>
+
+  <div id="bubble">
+    <div class="face" id="bubbleFace">😈</div>
+    <div class="say">
+      <div class="who" id="bubbleWho">魔王</div>
+      <div class="txt" id="bubbleTxt"></div>
+      <span class="spk" id="bubbleSpk" title="朗读">🔊</span>
+    </div>
+  </div>
+
+  <div id="bar">
+    <div id="hint"></div>
+    <div class="row">
+      <button class="btn gold" id="btnMain" hidden>收下思念之链</button>
+      <button class="btn ghost" id="btnHint" hidden>再看一眼她的样子</button>
+    </div>
+    <div id="barNote"></div>
+  </div>
+
+  <!-- 加载层 + 气泡让位：普通 script，解析时就执行（早于上面的模块图） -->
+  <script src="./src/ui-boot.js"></script>
+  <script type="module" src="./src/level4.js"></script>
+</body>
+</html>
