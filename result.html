@@ -15,7 +15,7 @@
   /* =====================================================================
      认知成绩单 —— 独立页面。
      版式照分享海报来（所见即所得）：同一套颜色、同一套字号层级、同一个顺序，
-     手机上按宽度等比缩放，存下来的那张 1080×1440 就是这一页的样子。
+     手机上按宽度等比缩放，存下来的那张 1080×2000 沿用这一页的颜色和字号层级。
      ===================================================================== */
   :root{
     --bg1:#0C2B31; --bg2:#10323A; --bg3:#0A1F2B;
@@ -98,18 +98,33 @@
   #sum p.fb{margin:0 0 12px;font-size:15px;color:var(--ink2)}
   #sum p.fb:last-child{margin:0;font-size:13.5px;color:var(--ink3)}
 
-  /* 文献（内容，不是出口） */
-  .litBtn{width:100%;margin-top:20px;font-family:inherit;font-size:15.5px;font-weight:800;
-    color:var(--teal);background:rgba(143,227,214,.08);border:1.5px dashed rgba(143,227,214,.35);
-    border-radius:14px;padding:15px;cursor:pointer}
-  #litBox{margin-top:14px;background:rgba(255,255,255,.05);border-radius:14px;padding:16px 16px 6px}
-  #litBox[hidden]{display:none}
-  #litBox .grp{margin-bottom:20px}
-  #litBox .grp:last-child{margin-bottom:0}
-  #litBox .gname{font-size:15px;font-weight:900}
-  #litBox .gname span{font-size:12px;font-weight:800;color:var(--ink3);margin-left:6px}
-  #litBox .lit{font-size:13.5px;line-height:1.7;color:var(--ink2);margin-top:10px}
-  #litBox .cite{font-size:11.5px;line-height:1.6;color:rgba(255,255,255,.45);margin-top:5px;word-break:break-word}
+  /* 每张评分卡片底部的文献入口（原来全局那个按钮已删） */
+  .dim .litrow{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .dim .litrow .ref{margin-top:0}
+  .dim .litOpen{margin-left:auto;font-family:inherit;font-size:12.5px;font-weight:800;
+    color:var(--teal);background:rgba(143,227,214,.08);border:1px solid rgba(143,227,214,.35);
+    border-radius:999px;padding:5px 12px;cursor:pointer;white-space:nowrap}
+  .dim .litOpen:active{background:rgba(143,227,214,.18)}
+
+  /* 居中模态弹窗：单个维度的文献 / 海报预览共用 */
+  .modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+    padding:18px;background:rgba(0,0,0,.64);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  .modal[hidden]{display:none}
+  .modal .box{position:relative;width:100%;max-width:400px;max-height:84vh;overflow:auto;
+    border-radius:18px;background:linear-gradient(180deg,#123039,#0B2129);
+    border:1px solid rgba(255,255,255,.13);padding:22px 18px 18px;
+    box-shadow:0 24px 60px rgba(0,0,0,.55)}
+  .modal .x{position:absolute;top:10px;right:12px;width:32px;height:32px;border:0;border-radius:50%;
+    background:rgba(255,255,255,.08);color:rgba(255,255,255,.8);font-size:20px;line-height:1;cursor:pointer}
+  .modal .mtitle{font-size:17px;font-weight:900;padding-right:34px}
+  .modal .msub{font-size:12px;font-weight:700;color:var(--ink3);margin-top:4px}
+  #litBody{margin-top:14px}
+  #litBody .lit{font-size:13.5px;line-height:1.7;color:var(--ink2);margin-top:14px}
+  #litBody .lit:first-child{margin-top:0}
+  #litBody strong{font-weight:800;color:rgba(255,255,255,.92)}
+  #litBody .cite{font-size:11.5px;line-height:1.6;color:rgba(255,255,255,.45);margin-top:5px;word-break:break-word}
+  #posterModal .box{display:flex;flex-direction:column;gap:14px;padding:16px}
+  #posterImg{display:block;width:100%;height:auto;border-radius:12px;background:#0C2B31}
 
   /* 两个出口：保存海报 / 再来一次 */
   #acts{margin-top:28px;display:flex;flex-direction:column;gap:12px}
@@ -138,14 +153,30 @@
     <div class="secSub">AI 眼中的你</div>
     <div id="sum"></div>
 
-    <button class="litBtn" id="litBtn" type="button">点击查看相关文献</button>
-    <div id="litBox" hidden></div>
-
     <div id="acts">
       <button class="btn" id="btnSave" type="button">保存海报</button>
       <button class="btn ghost" id="btnAgain" type="button">再来一次</button>
     </div>
     <div class="foot">认知锻炼游戏《记忆王国》</div>
+  </div>
+
+  <!-- 单维度文献弹窗 -->
+  <div class="modal" id="litModal" hidden>
+    <div class="box" role="dialog" aria-modal="true" aria-labelledby="litTitle">
+      <button class="x" id="litClose" type="button" aria-label="关闭">×</button>
+      <div class="mtitle" id="litTitle"></div>
+      <div class="msub" id="litSub"></div>
+      <div id="litBody"></div>
+    </div>
+  </div>
+
+  <!-- 保存海报：先预览，再保存图片（二维码占位在海报图内） -->
+  <div class="modal" id="posterModal" hidden>
+    <div class="box" role="dialog" aria-modal="true" aria-label="海报预览">
+      <button class="x" id="posterClose" type="button" aria-label="关闭">×</button>
+      <img id="posterImg" alt="认知成绩单海报预览">
+      <button class="btn" id="btnSaveImg" type="button">保存图片</button>
+    </div>
   </div>
 
   <script type="module" src="./src/result.js"></script>

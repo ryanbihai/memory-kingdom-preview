@@ -256,15 +256,107 @@ function bakeKingdom() {
   gr.addColorStop(1, '#D9E4BA');
   g.fillStyle = gr; g.fillRect(0, Y(-.4), SW, Y(bot) - Y(-.4));
 
-  // 一栋建筑：从 y=0 长到 y=h，顶上一个小三角
+  // 一栋建筑：从 y=0 长到 y=h，带砖缝、拱窗、门、檐口、瓦顶和旗帜。
+  // 终局会把它拉开给玩家看，纯色方块撑不住，所以细节都画在这一层贴图上。
   const tower = (x, w, h, c, c2, roof) => {
-    g.fillStyle = c; g.fillRect(X(x - w / 2), Y(h), PX * w, Y(0) - Y(h));
-    g.fillStyle = c2; g.fillRect(X(x - w / 2), Y(h * .55), PX * w, PX * .06);
+    const L = X(x - w / 2), R = X(x + w / 2), cx = X(x);
+    const yTop = Y(h), yBase = Y(0);
+    const wpx = PX * w, hpx = yBase - yTop;
+
+    // 塔身 + 左侧阴影 / 右侧受光，先做出体积
+    g.fillStyle = c; g.fillRect(L, yTop, wpx, hpx);
+    const body = g.createLinearGradient(L, 0, R, 0);
+    body.addColorStop(0, 'rgba(0,0,0,.18)');
+    body.addColorStop(.30, 'rgba(0,0,0,0)');
+    body.addColorStop(.72, 'rgba(255,255,255,.10)');
+    body.addColorStop(1, 'rgba(255,255,255,.02)');
+    g.fillStyle = body; g.fillRect(L, yTop, wpx, hpx);
+
+    // 砖缝：横向 + 错缝竖线
+    const brickH = Math.max(4, PX * .055);
+    g.lineWidth = Math.max(1, PX * .006);
+    g.strokeStyle = 'rgba(40,40,50,.11)';
+    for (let yy = yTop + brickH; yy < yBase; yy += brickH) {
+      g.beginPath(); g.moveTo(L, yy); g.lineTo(R, yy); g.stroke();
+    }
+    g.strokeStyle = 'rgba(40,40,50,.06)';
+    let row = 0;
+    for (let yy = yTop + brickH; yy < yBase; yy += brickH, row++) {
+      const off = row % 2 ? wpx * .25 : wpx * .5;
+      g.beginPath(); g.moveTo(L + off, yy); g.lineTo(L + off, Math.min(yy + brickH, yBase)); g.stroke();
+      g.beginPath(); g.moveTo(R - off, yy); g.lineTo(R - off, Math.min(yy + brickH, yBase)); g.stroke();
+    }
+
+    // 腰线
+    g.fillStyle = c2; g.fillRect(L, Y(h * .55), wpx, Math.max(2, PX * .05));
+
+    // 拱窗（三扇，按塔高分布）
+    const win = (wx, wy, ww, wh) => {
+      g.fillStyle = 'rgba(38,42,55,.42)';
+      g.beginPath();
+      g.moveTo(wx, wy + wh);
+      g.lineTo(wx, wy + ww / 2);
+      g.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0);
+      g.lineTo(wx + ww, wy + wh);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.16)';
+      g.lineWidth = Math.max(1, PX * .008);
+      g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.20)';
+      g.fillRect(wx - ww * .12, wy + wh, ww * 1.24, Math.max(1, PX * .012));
+    };
+    const ww = Math.min(wpx * .22, PX * .13), wh = ww * 1.5;
+    win(cx - ww / 2, yTop + hpx * .16, ww, wh);
+    win(cx - ww / 2, yTop + hpx * .38, ww, wh);
+    win(cx - ww / 2, yTop + hpx * .60, ww, wh);
+
+    // 底部拱门
+    const dw = wpx * .30, dh = Math.min(PX * .20, hpx * .25);
+    g.fillStyle = 'rgba(32,35,46,.50)';
+    g.beginPath();
+    g.moveTo(cx - dw / 2, yBase);
+    g.lineTo(cx - dw / 2, yBase - dh + dw / 2);
+    g.arc(cx, yBase - dh + dw / 2, dw / 2, Math.PI, 0);
+    g.lineTo(cx + dw / 2, yBase);
+    g.closePath(); g.fill();
+
+    // 檐口
+    g.fillStyle = 'rgba(0,0,0,.16)';
+    g.fillRect(L - PX * .05, yTop, wpx + PX * .10, Math.max(2, PX * .035));
+    g.fillStyle = c2;
+    g.fillRect(L - PX * .05, yTop - PX * .01, wpx + PX * .10, Math.max(1, PX * .018));
+
+    // 尖顶 + 受光面 + 瓦纹
+    const roofTop = yTop - PX * roof;
     g.fillStyle = c;
     g.beginPath();
-    g.moveTo(X(x - w / 2) - PX * .07, Y(h));
-    g.lineTo(X(x), Y(h) - PX * roof);
-    g.lineTo(X(x + w / 2) + PX * .07, Y(h));
+    g.moveTo(L - PX * .07, yTop);
+    g.lineTo(cx, roofTop);
+    g.lineTo(R + PX * .07, yTop);
+    g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.14)';
+    g.beginPath();
+    g.moveTo(cx, roofTop);
+    g.lineTo(R + PX * .07, yTop);
+    g.lineTo(cx, yTop);
+    g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.14)';
+    g.lineWidth = Math.max(1, PX * .007);
+    for (let k = 1; k <= 4; k++) {
+      const yy = yTop - PX * roof * k / 5;
+      const spread = ((R - L) / 2 + PX * .07) * k / 5;
+      g.beginPath(); g.moveTo(cx - spread, yy); g.lineTo(cx + spread, yy); g.stroke();
+    }
+
+    // 旗杆 + 三角旗
+    g.strokeStyle = 'rgba(60,50,40,.55)';
+    g.lineWidth = Math.max(1, PX * .010);
+    g.beginPath(); g.moveTo(cx, roofTop); g.lineTo(cx, roofTop - PX * .22); g.stroke();
+    g.fillStyle = c2;
+    g.beginPath();
+    g.moveTo(cx, roofTop - PX * .22);
+    g.lineTo(cx + PX * .14, roofTop - PX * .18);
+    g.lineTo(cx, roofTop - PX * .14);
     g.closePath(); g.fill();
   };
 
@@ -278,11 +370,21 @@ function bakeKingdom() {
     g.fillStyle = '#7A5A22';
     g.fillRect(X(x) - PX * .03, Y(hh - .22), PX * .06, Y(-.4) - Y(hh - .22));
   }
-  // 远处一圈城墙，把地平线填住
+  // 远处一圈城墙，把地平线填住（砖缝 + 垛口明暗）
+  const wallTop = Y(.10), wallBot = Y(-.02);
   g.fillStyle = 'rgba(196,170,132,.55)';
-  g.fillRect(0, Y(.10), SW, Y(-.02) - Y(.10));
+  g.fillRect(0, wallTop, SW, wallBot - wallTop);
+  g.strokeStyle = 'rgba(120,95,65,.14)';
+  g.lineWidth = Math.max(1, PX * .005);
+  for (let yy = wallTop + PX * .03; yy < wallBot; yy += PX * .035) {
+    g.beginPath(); g.moveTo(0, yy); g.lineTo(SW, yy); g.stroke();
+  }
   for (let x = -3.2; x < 3.2; x += .30) {
-    g.fillRect(X(x), Y(.22), PX * .17, Y(.10) - Y(.22));
+    const bx = X(x), bw = PX * .17, by = Y(.22), bh = Y(.10) - Y(.22);
+    g.fillStyle = 'rgba(200,176,140,.72)';
+    g.fillRect(bx, by, bw, bh);
+    g.fillStyle = 'rgba(0,0,0,.10)';
+    g.fillRect(bx + bw * .70, by, bw * .30, bh);
   }
   tower(-.78, .42, 1.75, '#5B84C4', '#8FB2E4', .48);   // 瞭望塔（蓝）
   tower(-.06, .52, 1.22, '#D2705A', '#E8A08C', .36);    // 演武场（朱）

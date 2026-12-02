@@ -5,10 +5,12 @@
 //   浮层是在游戏画面上的一个盒子，看起来像"弹窗"，撑不起"成绩单"这三个字；
 //   而这一页是**要发出去的东西**。所以它按分享海报的版式做：
 //   同一个底、同一套字号层级、同一个顺序 —— **所见即所得**：
-//   页面上看到的样子，就是「保存海报」存下来那张 1080×1440 的样子。
+//   页面上看到的版式和「保存海报」存下来那张 1080×2000 海报是同一套颜色和字号层级。
 //
 // ★ 底部只有两个出口（批注）★ 保存海报 / 再来一次。
-//   「点击查看相关文献」是内容不是出口，留着（在两颗按钮上方）。
+//   文献不再是全局一个按钮：每张评分卡片各自带「查看文献」，点开是这一维度的
+//   居中弹窗（数据仍来自 sharecard.js 的 litGroups，一处维护）。
+//   保存海报改成先预览再保存，二维码占位画在海报图内（见 sharecard.js）。
 //
 // ★ 文案口径（批注）★
 //   · 每一项只讲**这项认知能力厉害在哪、为什么值钱**，不写游戏里发生了什么；
@@ -18,7 +20,7 @@ import { summary, clear, fmtTime } from './progress.js';
 import { ARTIFACTS } from './artifacts.js';
 import {
   BRAND, axes, totalScore, scoreLabel, sayOf, starStr,
-  ctypeOf, verdictLines, litGroups, drawRadar, saveCard,
+  ctypeOf, verdictLines, litGroups, drawRadar, saveCard, cardDataURL,
   timeStats, levelOf, shapeOf,
 } from './sharecard.js';
 import { percentileOf } from './norm.js';
@@ -118,7 +120,10 @@ document.getElementById('dims').innerHTML = dims.map(d => {
       ${d.score == null ? '' : `<span class="st">${starStr(d.stars)}</span>`}
       ${copy ? '' : `<span class="say">${d.score == null ? '这一项没有记录。' : sayOf(d)}</span>`}
     </div>
-    <div class="ref">📄 ${d.short}</div>
+    <div class="litrow">
+      <span class="ref">📄 ${d.short}</span>
+      <button class="litOpen" type="button" data-key="${d.key}">查看文献 ›</button>
+    </div>
   </div>`;
 }).join('');
 
@@ -154,25 +159,69 @@ document.getElementById('dims').innerHTML = dims.map(d => {
   }
 }
 
-// ---- 文献 ----
-const litBox = document.getElementById('litBox');
-litBox.innerHTML = litGroups().map(g => `
-  <div class="grp">
-    <div class="gname">${g.ico} ${g.name}<span>${g.short}</span></div>
-    ${g.items.map(r => `
-      <div class="lit">${r.level} · ${r.why}<div class="cite">${r.cite}</div></div>`).join('')}
-  </div>`).join('');
-const litBtn = document.getElementById('litBtn');
-litBtn.onclick = () => {
-  litBox.hidden = !litBox.hidden;
-  litBtn.textContent = litBox.hidden ? '点击查看相关文献' : '收起文献';
-};
+// ---- 文献：每张评分卡片一个入口，点开是这一维度的居中弹窗 ----
+// 四个维度的文献都从 litGroups() 取，和每关「?」弹窗共用同一份数据。
+const groups = litGroups();
+const litModal = document.getElementById('litModal');
+const litTitle = document.getElementById('litTitle');
+const litSub = document.getElementById('litSub');
+const litBody = document.getElementById('litBody');
+const litClose = document.getElementById('litClose');
+const lockScroll = () => { document.body.style.overflow = 'hidden'; };
+const unlockScroll = () => { document.body.style.overflow = ''; };
 
-// ---- 出口一：保存海报（1080×1440，就是这一页的样子）----
+function closeLit() {
+  litModal.hidden = true;
+  unlockScroll();
+}
+// 文献原文里用 **...** 标重点，弹窗里渲染成加粗，别让星号露出来。
+const mdStrong = t => String(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+function openLit(key) {
+  const g = groups.find(x => x.key === key);
+  if (!g) return;
+  litTitle.textContent = `${g.ico} ${g.name} · 相关文献`;
+  litSub.textContent = g.short === g.name ? '' : g.short;
+  litSub.style.display = litSub.textContent ? '' : 'none';
+  litBody.innerHTML = g.items.map(r => `
+    <div class="lit">${r.level} · ${mdStrong(r.why)}<div class="cite">${r.cite}</div></div>`).join('');
+  litModal.hidden = false;
+  lockScroll();
+}
+document.querySelectorAll('.litOpen').forEach(b => {
+  b.onclick = () => openLit(b.dataset.key);
+});
+litClose.onclick = closeLit;
+litModal.onclick = e => { if (e.target === litModal) closeLit(); };
+
+// ---- 出口一：保存海报（先预览，再保存；海报图内已带二维码占位）----
 const btnSave = document.getElementById('btnSave');
-btnSave.onclick = () => saveCard(s, ok => {
-  btnSave.textContent = ok ? '已保存 ✓' : '保存失败，长按页面截图也行';
-  setTimeout(() => { btnSave.textContent = '保存海报'; }, 1800);
+const posterModal = document.getElementById('posterModal');
+const posterImg = document.getElementById('posterImg');
+const posterClose = document.getElementById('posterClose');
+const btnSaveImg = document.getElementById('btnSaveImg');
+
+function closePoster() {
+  posterModal.hidden = true;
+  unlockScroll();
+}
+btnSave.onclick = () => {
+  posterImg.src = cardDataURL(s);
+  posterModal.hidden = false;
+  lockScroll();
+};
+posterClose.onclick = closePoster;
+posterModal.onclick = e => { if (e.target === posterModal) closePoster(); };
+btnSaveImg.onclick = () => saveCard(s, ok => {
+  btnSaveImg.textContent = ok ? '已保存 ✓' : '保存失败，长按图片试试';
+  setTimeout(() => { btnSaveImg.textContent = '保存图片'; }, 1800);
+});
+
+// Esc 关闭：同一时间只会开一个弹窗
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!litModal.hidden) closeLit();
+  if (!posterModal.hidden) closePoster();
 });
 
 // ---- 出口二：再来一次（清掉这一局的记录，回到封面重走）----

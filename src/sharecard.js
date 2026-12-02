@@ -407,12 +407,13 @@ export function shareText(s) {
 }
 
 /**
- * 「点击查看相关文献」要用的分组：每个维度下面挂它那几关的真文献。
+ * 成绩单上每张评分卡片「查看文献」要用的分组：每个维度下面挂它那几关的真文献。
+ * key 与 AXES 对齐，卡片按钮按它取对应的那一组。
  * why = 这条为什么算数（说人话），cite = 完整引用。
  */
 export function litGroups() {
   return AXES.map(a => ({
-    name: a.name, ico: a.ico, short: a.short,
+    key: a.key, name: a.name, ico: a.ico, short: a.short,
     items: a.levels.flatMap(k => (CONTENT[k]?.refs ?? []).map(r => ({
       level: CONTENT[k]?.n ?? '', ...r,
     }))),
@@ -488,11 +489,13 @@ export function drawRadar(ctx, cx, cy, R, dims, o = {}) {
 }
 
 // ---------------------------------------------------------------
-// 出图：1080×1440（3:4，微信里发出去不变形）
+// 出图：1080×2000
+// ★ 目标受众偏中老年：海报拉长，字号整体放大、行距留足，
+//   缩到手机屏上也看得清，也不会把上一行和下一行读串。
 // ---------------------------------------------------------------
-/** 把报告画成一条 1080×1440 的海报 */
+/** 把报告画成一条 1080×2000 的海报（内容很长，字号和行距优先） */
 export function drawCard(cv, s) {
-  const W = 1080, H = 1440, PAD = 88;
+  const W = 1080, H = 2000, PAD = 88;
   cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
   const total = totalScore(s);
@@ -522,22 +525,22 @@ export function drawCard(cv, s) {
 
   // 页眉：主题句
   ctx.fillStyle = '#8FE3D6';
-  ctx.font = `800 27px ${FONT}`;
-  ctx.fillText(BRAND, W / 2, 96);
+  ctx.font = `800 32px ${FONT}`;
+  ctx.fillText(BRAND, W / 2, 120);
 
   // 大标题 + 大数字
   ctx.fillStyle = 'rgba(255,255,255,.80)';
-  ctx.font = `900 56px ${FONT}`;
-  ctx.fillText('认 知 成 绩 单', W / 2, 192);
+  ctx.font = `900 68px ${FONT}`;
+  ctx.fillText('认 知 成 绩 单', W / 2, 235);
 
   const bigNum = total == null ? '--' : String(total);
-  ctx.font = `900 152px ${FONT}`;
+  ctx.font = `900 180px ${FONT}`;
   const numW = ctx.measureText(bigNum).width;
   ctx.fillStyle = '#FFB05A';
-  ctx.fillText(bigNum, W / 2 - 20, 356);
-  ctx.font = `900 50px ${FONT}`;
+  ctx.fillText(bigNum, W / 2 - 20, 430);
+  ctx.font = `900 68px ${FONT}`;
   ctx.fillStyle = 'rgba(255,255,255,.72)';
-  ctx.fillText('分', W / 2 - 20 + numW / 2 + 38, 356);
+  ctx.fillText('分', W / 2 - 20 + numW / 2 + 46, 430);
 
   // 副标题、五色条、认知类型那一块（批注：全部删掉）——
   // 现在标题底下直接就是四维图，版面靠"分数"和"四行评价"撑。
@@ -550,53 +553,93 @@ export function drawCard(cv, s) {
     if (ts.penalty > 0) parts.push(`含选错罚时 ${Math.round(ts.penalty)} 秒`);
     if (peer != null) parts.push(`超过了 ${peer}% 的人`);
     ctx.fillStyle = 'rgba(255,255,255,.86)';
-    ctx.font = `800 26px ${FONT}`;
-    ctx.fillText(parts.join(' · '), W / 2, 384);
+    ctx.font = `800 34px ${FONT}`;
+    ctx.fillText(parts.join(' · '), W / 2, 490);
   }
 
-  // 菱形雷达图（往下挪 10px：给分数底下那行用时让位，两行都不挤）
-  drawRadar(ctx, W / 2, 632, 150, dims, { label: 26, labelGap: .34 });
+  // 菱形雷达图（放大：字号和图形都跟着变，不浪费拉长出来的空间）
+  drawRadar(ctx, W / 2, 760, 175, dims, { label: 40, labelGap: .32 });
 
-  // 四个维度（行距要够：每行三行字，挤在一起下行的名字就贴上行的文献了）
-  const top = 884, rowH = 126;
+  // 四个维度（每行三行字；行距要够，别让上一行的出处贴上下一行的标题）
+  const top = 1048, rowH = 188;
   dims.forEach((d, i) => {
     const y = top + i * rowH;
     ctx.textAlign = 'left';
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = `800 30px ${FONT}`;
+    ctx.font = `800 54px ${FONT}`;
     ctx.fillText(`${d.ico} ${d.name}`, PAD, y);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = d.score == null ? 'rgba(255,255,255,.35)' : '#FFB05A';
-    ctx.font = `800 28px ${FONT}`;
+    ctx.font = `800 50px ${FONT}`;
     ctx.fillText(scoreLabel(d), W - PAD, y);
 
     ctx.textAlign = 'left';
     if (d.score == null) {
       ctx.fillStyle = 'rgba(255,255,255,.45)';
-      ctx.font = `600 23px ${FONT}`;
-      ctx.fillText('这一项你没走过。', PAD, y + 38);
+      ctx.font = `600 40px ${FONT}`;
+      ctx.fillText('这一项你没走过。', PAD, y + 58);
     } else {
       ctx.fillStyle = '#FFC46B';
-      ctx.font = `800 23px ${FONT}`;
-      ctx.fillText(starStr(d.stars), PAD, y + 38);
+      ctx.font = `800 42px ${FONT}`;
+      ctx.fillText(starStr(d.stars), PAD, y + 58);
       ctx.fillStyle = 'rgba(255,255,255,.80)';
-      ctx.font = `600 23px ${FONT}`;
-      ctx.fillText(sayOf(d), PAD + 160, y + 38);
+      // 评语默认 42px；万一长了就等比缩到不超右边界（但不低于 28px）
+      const sayX = PAD + 250, sayMax = W - PAD - sayX;
+      const say = sayOf(d);
+      let saySize = 42;
+      ctx.font = `600 ${saySize}px ${FONT}`;
+      const sayW = ctx.measureText(say).width;
+      if (sayW > sayMax) {
+        saySize = Math.max(28, Math.floor(saySize * sayMax / sayW));
+        ctx.font = `600 ${saySize}px ${FONT}`;
+      }
+      ctx.fillText(say, sayX, y + 58);
     }
     ctx.fillStyle = 'rgba(255,255,255,.58)';
-    ctx.font = `600 21px ${FONT}`;
     const u = ts.perDim[d.key];
     const useLine = u
       ? `📄 ${d.short} · 用时 ${fmtTime(u.secs)}` + (u.pen > 0 ? ` · 含选错罚时 ${u.pen} 秒` : '')
       : `📄 ${d.short}`;
-    ctx.fillText(useLine, PAD, y + 70);
+    // 出处行默认 26px，超宽时同样缩到放得下
+    const useMax = W - PAD * 2;
+    let useSize = 26;
+    ctx.font = `600 ${useSize}px ${FONT}`;
+    const useW = ctx.measureText(useLine).width;
+    if (useW > useMax) {
+      useSize = Math.max(20, Math.floor(useSize * useMax / useW));
+      ctx.font = `600 ${useSize}px ${FONT}`;
+    }
+    ctx.fillText(useLine, PAD, y + 112);
   });
 
-  ctx.textAlign = 'center';
+  // 底部：品牌小字（左下）+ 二维码占位（右下）
+  ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(255,255,255,.40)';
-  ctx.font = `600 21px ${FONT}`;
-  ctx.fillText('认知锻炼游戏《记忆王国》', W / 2, H - 56);
+  ctx.font = `600 30px ${FONT}`;
+  ctx.fillText('认知锻炼游戏《记忆王国》', PAD, H - 100);
+
+  // 二维码占位：正式环境把这块换成正式链接对应的二维码，
+  // 尺寸（170×170）和位置（右下角）固定，替换时不动版面。
+  {
+    const qr = 170;
+    const qx = W - PAD - qr;
+    const qy = H - 70 - qr;
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    ctx.fillRect(qx, qy, qr, qr);
+    ctx.strokeStyle = 'rgba(16,50,58,.35)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]);
+    ctx.strokeRect(qx + 9, qy + 9, qr - 18, qr - 18);
+    ctx.setLineDash([]);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(16,50,58,.60)';
+    ctx.font = `800 24px ${FONT}`;
+    ctx.fillText('二维码', qx + qr / 2, qy + qr / 2 - 4);
+    ctx.font = `600 15px ${FONT}`;
+    ctx.fillText('正式环境替换', qx + qr / 2, qy + qr / 2 + 22);
+    ctx.textAlign = 'left';
+  }
 }
 
 /** 画出这张海报并返回 dataURL —— 页面上那张预览图就是它（img 才能长按保存） */

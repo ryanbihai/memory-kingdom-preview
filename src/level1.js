@@ -42,7 +42,8 @@ const N_GARDEN = COLS * ROWS;       // 3
 const TARGET_H = 1.55;              // 角色统一高度
 const CAND_FLOOR = GARDEN_TOP - GAP;
 
-const MEMORIZE_MS = 5200;
+// 记忆阶段不再自动倒计时：玩家看完三位公主，自己点「记住了」再起雾。
+// 这样不会出现"还没看清就开始了"，中老年玩家能按自己的节奏来。
 const ROLLCALL_MS = 760;            // 3 个人，每个人可以点得慢一点、抬得高一点
 const ROLL_LIFT = .30;
 const FOG_MS = 900;
@@ -440,7 +441,9 @@ function newRound() {
   G.taps = 0; G.firstTry = null; G.t0 = performance.now();
   G.buildT0 = G.t0;              // 建人开始；只用来量"被排除掉的等待"
 
-  btnMain.hidden = true;
+  // 记忆阶段给一个明确的「记住了」按钮：由玩家决定什么时候起雾
+  btnMain.hidden = false;
+  btnMain.textContent = '记住了';
   barNote.textContent = '';
   // 记忆阶段也要说清「现在要干什么」。这时候还不能点，
   // 所以这一行给的是「记住」，和开场那句逐字一致。
@@ -450,9 +453,18 @@ function newRound() {
 
 function startFog() {
   hideBubble(); setHint('');
+  btnMain.hidden = true;
   if (rollRing) rollRing.material.opacity = 0;
   G.phase = 'fogIn'; G.t = 0;
   fogEl.classList.add('on');
+}
+
+/** 玩家看完三位公主、点「记住了」→ 从这里开始计时并起雾。
+ *  记忆阶段看多久都不影响成绩，计时从这一下开始。 */
+function finishMemorize() {
+  if (G.phase !== 'memorize' || !G.readyAt) return;
+  G.t0 = performance.now();
+  startFog();
 }
 
 function startRecall() {
@@ -602,7 +614,6 @@ function frame(now = performance.now()) {
       const want = calling ? .85 : 0;
       rollRing.material.opacity += (want - rollRing.material.opacity) * Math.min(1, dt * 6);
     }
-    if (G.t * 1000 >= MEMORIZE_MS) startFog();
   } else if (G.phase === 'fogIn') {
     if (G.t * 1000 >= FOG_MS) startRecall();
   } else if (G.phase === 'hero') {
@@ -695,7 +706,10 @@ stageEl.addEventListener('pointerup', e => {
   if (s) judge(s);
 });
 
-btnMain.onclick = () => { location.href = 'story.html?at=1'; };
+btnMain.onclick = () => {
+  if (G.phase === 'memorize') finishMemorize();
+  else if (G.phase === 'hero') location.href = 'story.html?at=1';
+};
 
 document.getElementById('bubbleSpk').onclick = () => {
   try {
