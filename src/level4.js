@@ -38,7 +38,7 @@ import { studioEnv, makeMaterialFactory, dressScene } from './gloss/gmedia.js';
 import { createGlossFace } from './gloss/gface.js';
 import { HAIR_BY_ID, PALETTE_BY_ID, pickOutfit, luma, mix, INK } from './gloss/gpalette.js';
 import { makeRng, hashStr } from './rng.js';
-import { PRINCESS_HAIR, PRINCESS_HAIR_COLOR, makePretty, loadPrincess } from './characters.js';
+import { PRINCESS_HAIR, PRINCESS_HAIR_COLOR, makePretty, loadPrincess, savePrincess } from './characters.js';
 import { pickNearestShadeApart, shadeCandidates } from './colorblind.js';
 import { installHelp } from './help.js';
 import { record } from './progress.js';
@@ -878,6 +878,7 @@ function newRound() {
   G.fallback = !real;
   if (!real) {
     real = makeRecipe((Math.random() * 1e9) | 0);
+    savePrincess(real);   // 让第 5 关结局从光里走出来的还是这一张脸
     G.notes.push('没接到 sessionStorage，改用现场生成的公主 + 开场记忆碎片');
   }
   const A = makeFakeA(real), B = makeFakeB(real);
@@ -983,6 +984,9 @@ function startTalk() {
 function startChoose() {
   G.phase = 'choose'; G.t = 0;
   G.speaker = -1;
+  // 快进到"可以选"时，三位候选人可能还没完全显形；先把 reveal 推满，
+  // 否则画面近乎空的，玩家却能点中透明的人（交付前审计发现）。
+  for (const s of slots) s.reveal = 1;
   // 「这是小忆公主」那块牌子是碎片那一段用的，进"选择"之前必须收掉 ——
   // 真实流程里 startAppear() 已经收过；这里再收一次，让调试直达路径和真实流程一致
   // （不然截图出来的状态会带着一块牌子，位置还是上一阶段的）。

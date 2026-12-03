@@ -687,6 +687,7 @@ function pickAt(clientX, clientY) {
   const px = clientX - r.left, py = clientY - r.top;
   let best = null, bestD = Infinity;
   for (const s of cands) {
+    if (s.gone) continue;   // 点错后临时隐身的候选不参与命中，别把点击吞掉
     const p = toScreen(s.x, s.floorY + TARGET_H * .45);
     const d = Math.hypot(p.x - px, p.y - py);
     if (d < bestD) { bestD = d; best = s; }

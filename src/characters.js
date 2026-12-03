@@ -50,11 +50,6 @@ export const SPY_SPECS = 'goggles';
 // ---------------------------------------------------------------
 // 通用
 // ---------------------------------------------------------------
-export const EYES_OK = ['orb', 'pupil', 'bead', 'happy', 'sparkle', 'round', 'oval', 'star'];
-export const MOUTH_OK = ['smile', 'cat', 'grin', 'flat'];
-export const BROWS_OK = ['flat', 'round', 'none'];
-export const NOSE_OK = ['none', 'dot', 'button'];
-
 /**
  * 把某个零件的某个字段收窄到允许的一档。
  * 必须【先 ensureGParams 再覆盖】—— params 是整体 ??= 的，
@@ -105,13 +100,11 @@ export function makeSpy(rng, r) {
 //   所以：任何一关要显示小忆公主，都必须走 loadPrincess()。
 // ---------------------------------------------------------------
 export const KEY_PRINCESS = 'mk.princess';
-export const KEY_CLEARED = 'mk.cleared';
 
 /** 第 1 关答对时调用：把这位小忆公主的配方存进 sessionStorage */
 export function savePrincess(recipe) {
   try {
     sessionStorage.setItem(KEY_PRINCESS, JSON.stringify(recipe));
-    sessionStorage.setItem(KEY_CLEARED, '1');
   } catch (e) { /* 隐私模式下写不了就算了 */ }
 }
 

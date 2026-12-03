@@ -55,11 +55,3 @@ export function levelRaw(key, rec) {
   if (t <= p.par) return 100;
   return Math.max(40, 100 * Math.pow(p.par / t, .9));
 }
-
-/** 这一关实际花了多久（含罚时）—— 只用于后台统计与文案里的"用时" */
-export function effectiveSecs(key, rec) {
-  const p = PAR[key];
-  const secs = Number(rec?.secs);
-  const base = isFinite(secs) && secs > 0 ? secs : (p?.par ?? 0);
-  return base + wrongOf(key, rec) * (p?.penalty ?? 0);
-}

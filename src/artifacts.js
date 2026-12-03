@@ -46,6 +46,3 @@ export const ICONS = {
     <path d="M16 20.6v-3.3c0-2.6-4-3.3-4-5.3"/>
   </svg>`,
 };
-
-/** 按 key 取信物；找不到返回 null（不抛，调用方好写） */
-export const artifactByKey = k => ARTIFACTS.find(a => a.key === k) ?? null;

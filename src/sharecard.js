@@ -24,7 +24,7 @@ import { ARTIFACTS } from './artifacts.js';
 import { fmtTime } from './progress.js';
 import { CONTENT } from './help.js';
 import { levelRaw, PAR, wrongOf } from './score.js';
-import { percentileOf, activeNorm } from './norm.js';
+import { percentileOf } from './norm.js';
 
 
 /**
@@ -98,7 +98,7 @@ export const toScore = raw => Math.round(FLOOR + (clamp100(raw) / 100) * (CEIL -
  *   现在星星直接从档位派生，两处同一把刀，构造上不可能矛盾。
  *   最低仍是 2 星，永远不会出现空星。
  */
-export const starsOf = score => (score == null ? null : 5 - tierOf({ score }));
+export const starsOf = d => (d?.score == null ? null : 5 - tierOf(d));
 export const starStr = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 
 /**
@@ -221,7 +221,7 @@ export function axes(s) {
     if (!raws.length) return { ...a, raw: null, score: null, stars: null };
     const raw = raws.reduce((x, y) => x + y, 0) / raws.length;
     const score = toScore(raw);
-    return { ...a, raw, score, stars: starsOf(score) };
+    return { ...a, raw, score, stars: starsOf({ raw, score }) };
   });
 }
 
@@ -308,9 +308,6 @@ export const scoreLabel = d => {
   return CLAIM === 'peer' && peer != null ? `超过了 ${peer}% 的人` : `${d.score}%`;
 };
 
-/** 常模有没有就绪（给页面上一句小字用） */
-export const normReady = () => !!activeNorm();
-
 // ---------------------------------------------------------------
 // 「认知能力总结」—— 底部那段总体说明。
 //
@@ -387,23 +384,6 @@ export function verdictLines(s) {
   //   原来只走两关也会说"四项都在线，不靠某一项顶着"——它压根没走过四项。
   const n = list.length;
   return n === 4 ? out : out.map(line => line.replace(/四项/g, `这 ${n} 项`));
-}
-
-// ---------------------------------------------------------------
-// 一段话的分享文案（朋友圈里没图也能发）
-// ---------------------------------------------------------------
-export function shareText(s) {
-  const total = totalScore(s);
-  const t = ctypeOf(s);
-  const list = axes(s).filter(d => d.score != null);
-  return [
-    total == null
-      ? '我在《记忆王国》里走了一趟，还没走完。'
-      : `我的《记忆王国》认知成绩单：${total} 分，类型「${t.name}」。`,
-    list.length ? list.map(d => `${d.name} ${d.score}%`).join(' · ') : '',
-    t ? `没跟任何人比，只跟褪色比。（${t.line}）` : '没跟任何人比，只跟褪色比。',
-    '你也来试试，看能不能一眼认出小忆公主？',
-  ].filter(Boolean).join('\n');
 }
 
 /**
@@ -665,25 +645,4 @@ export function saveCard(s, onDone) {
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     onDone?.(true);
   }, 'image/png');
-}
-
-/** 复制那段话。clipboard 不可用（http / 旧浏览器）时退回到 textarea。 */
-export async function copyShareText(s) {
-  const text = shareText(s);
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch (e) {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand('copy');
-      ta.remove();
-      return ok;
-    } catch (e2) { return false; }
-  }
 }

@@ -29,6 +29,12 @@ function write(key, value) {
 
 /** `s` 是 progress.js 的 summary()。time 是五关各自的秒数，没走过的关记 0。 */
 export function reportRun(s) {
+  // 调试/截图参数（?run / ?grid / ?norm）造出来的成绩不是真玩出来的，不上报。
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.has('run') || q.has('grid') || q.has('norm')) return false;
+  } catch (e) { /* 没有 location 就照常走身份判断 */ }
+
   const partner_id = read(KEY_PARTNER);
   const openid = read(KEY_OPENID);
   if (!partner_id || !openid) return false;
